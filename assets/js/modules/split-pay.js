@@ -12,20 +12,12 @@
 		return;
 	}
 
-	// What is still to be paid after the cash, in cents, never negative. The only place that adds up what is due.
+	// What is still to be paid after the cash, in cents, never negative. The only place that adds up what is due: other
+	// modules (the tip) add theirs with the filter.
 	function restCents( state ) {
-		var due = Math.round( ( parseFloat( state.cart_total ) || 0 ) * 100 );
+		var due = core.hooks.applyFilters( 'vfwoo_pos_amount_due', Math.round( ( parseFloat( state.cart_total ) || 0 ) * 100 ), state );
 		var cash = Math.round( ( parseFloat( state.cashEntry ) || 0 ) * 100 );
 		return Math.max( 0, due - cash );
-	}
-
-	// The other method chosen on the screen or, if none yet, the first one of the store.
-	function otherMethod( state ) {
-		var list = ( window.apif_script && window.apif_script.logged_in && window.apif_script.logged_in.payment_option ) || [];
-		var chosen = Array.prototype.filter.call( list, function ( method ) {
-			return method.payment_slug === state.other_payments;
-		} )[ 0 ];
-		return chosen || list[ 0 ] || null;
 	}
 
 	function render( html, component ) {
@@ -35,7 +27,7 @@
 			return html;
 		}
 		var rest = restCents( state );
-		var method = otherMethod( state );
+		var method = core.otherMethod( state );
 		if ( ! rest || ! method ) {
 			return html;
 		}

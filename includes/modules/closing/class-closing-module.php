@@ -255,6 +255,7 @@ final class Closing_Module {
 					'missing'    => __( 'El pedido %order% ya no existe. Su cobro (%amount%) está sumado, pero sin desglose.', 'vfwoo-webkul-pos-bridge' ),
 					'unmatched'  => __( 'Pedido %order%: en la caja se apuntaron %amount% y el pedido es de %total%.', 'vfwoo-webkul-pos-bridge' ),
 					'line_lost'  => __( 'Pedido %order%: un producto con un descuento muy grande se guardó a 0. La caja pudo cobrar %amount% más de lo que dice el pedido.', 'vfwoo-webkul-pos-bridge' ),
+					'tip_review' => __( 'Pedido %order%: revisa la propina (%amount%). Se cobró sin conexión con un importe o una forma de pago que no cuadran.', 'vfwoo-webkul-pos-bridge' ),
 					'duplicate'  => __( 'Los pedidos %order% y %other% parecen la misma venta sin conexión, enviada dos veces.', 'vfwoo-webkul-pos-bridge' ),
 					'still_open' => __( 'Hay cajas de este día sin cerrar: %count%. Sus ventas no están sumadas.', 'vfwoo-webkul-pos-bridge' ),
 				),

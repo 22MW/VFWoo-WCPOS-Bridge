@@ -75,7 +75,7 @@ final class Order_Integration {
 		$pending   = ! empty( $data['available'] ) && empty( $data['confirmed'] );
 		$qr_source = (string) ( $data['qr_src'] ?? '' );
 
-		return array(
+		$block = array(
 			'fiscal'   => array(
 				'available'        => ! empty( $data['available'] ),
 				'invoice_number'   => (string) ( $data['invoice_number'] ?? '' ),
@@ -89,5 +89,13 @@ final class Order_Integration {
 			),
 			'customer' => Invoice_Variables::customer_block( $order, $data ),
 		);
+
+		/**
+		 * Data the modules add to an order for the ticket.
+		 *
+		 * @param array     $block Data of the bridge.
+		 * @param \WC_Order $order Order.
+		 */
+		return (array) apply_filters( 'vfwoo_webkul_order_block', $block, $order );
 	}
 }

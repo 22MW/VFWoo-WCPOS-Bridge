@@ -257,3 +257,16 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Límite de Webkul:** la ventana de cerrar calcula el efectivo esperado con lo que hay guardado en ese navegador; si faltan movimientos (otro dispositivo o navegador recién abierto) propone de menos. El cierre del bridge usa los del servidor.
 - **Tras actualizar Webkul:** repasar `create-drawer-perday`, `/drawer` con `closed`, las tablas del cajón y `wkwcpos_change_order_data_for_process`/`wkwcpos_modify_creating_pos_order`.
 - **Estado:** probado en staging (dev 2.1.0.5); sin publicar. Falta una impresora térmica real y VFWoo Invoices 1.3.0.
+
+## D-041 — Propina aparte de la venta
+- **Decisión del usuario (2026-12-28):** la propina va aparte, nunca con IVA ni dentro del total del pedido o de la factura. Se ve en el ticket, en las notas del PDF y en el cierre. Descartado el recargo de Webkul: se suma al total.
+- **Supuesto por confirmar:** anular la venta devuelve la propina; devolverla, no.
+- **En la caja** (módulo `tips`): vive en el estado de la pantalla de cobro (`vfwooTip`) y muere con ella, así la venta siguiente no la hereda. Es de un solo método (efectivo o el otro) y no puede ser mayor que la venta.
+- **Al cobrar** se resta de lo entregado antes de enviar el pedido: Webkul solo ve el pago de la venta y su cambio sale bien. `restCents` de `split-pay` la suma con el filtro `vfwoo_pos_amount_due`; cada módulo funciona con el otro apagado.
+- **En el servidor:** metas `_vfwoo_pos_tip` y `_vfwoo_pos_tip_method`, puestas antes de completar el pedido para que el primer PDF ya la lleve. Con conexión, una propina no válida para la venta antes de crear el pedido. Sin conexión ya está cobrada: se guarda, se marca (`_vfwoo_pos_tip_review`) y el cierre avisa.
+- **Cajón:** movimiento propio con `transaction_for = 'tip'`. Se compara con lo ya escrito, así que cambiar el estado varias veces no la cuenta dos veces.
+- **Ticket:** los importes pagados son los entregados, con la propina, para que cuadren con el cambio. Filtro `vfwoo_pos_ticket_html`.
+- **PDF:** filtro `vfwoo_pdf_notes`, presente en VFWoo Invoices 1.3.0 y 2.0.1; la nota del cliente se conserva delante. Las rectificativas no la llevan. El PDF de una venta anulada la sigue nombrando.
+- **Límites:** una venta devuelta que después se anula no devuelve la propina (Webkul no escribe movimientos en ese paso). «Importe a pagar» y los botones rápidos del teclado siguen con el total de la venta; lo que se cobra es «A cobrar».
+- **Tras actualizar Webkul:** repasar `wkwcpos_add_custom_order_details`, `wkpos_calculate_change`, `wkwcpos_stop_execution_payment_order`, `wkwcpos_add_custom_data_to_pay_features`, `wkwcpos_add_data_after_total_html_in_pay_page`, `wkwcpos_validate_pos_order_stock` y `wkwcpos_modify_order_create_transaction`.
+- **Estado:** probado en staging (dev 2.1.0.6); sin publicar. Falta VFWoo Invoices 1.3.0 en marcha.

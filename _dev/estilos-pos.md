@@ -206,11 +206,14 @@ En `assets/js/core.js` (`window.vfwooBridge.ui`) y su hoja de disposición `asse
 | `ui.pager(contenedor, datos, textos, alIr)` | Paginación (§5) con primera y última |
 | `ui.loader(texto)` | Preloader (§8), `show`/`hide` anidables |
 | `ui.stepButtons(input, [10, 100], alSumar)` | Botones «+10», «+100» bajo un campo numérico (`button` del POS). Vacío cuenta como 0; no guardan |
+| `ui.modal(título, textoCerrar)` | Ventana del POS (`pos-modal-*`). Devuelve `{ body, close, amount, tabs, button }`: campo de importe, pestañas y botones del pie. Escape o pulsar fuera la cierran, y sus teclas no llegan al teclado de cobro |
+| `ui.error(texto, id)` | Aviso de error del POS; con el mismo `id` no se repite |
 | `ui.switchField({...})` | Interruptor (§7) |
 | `ui.formShell()` | Formulario de «Editar cliente»: `div.pos-customers > div.pos-customer > form` |
 | `ui.field(texto, control)` / `ui.pair()` / `ui.heading(texto)` | Campo (`div > label + control + span.error`), pares de columnas (`div.address-group`) y título de sección (`h3.address-fields`) |
 | `ui.checkField(texto, casilla)` | Opción sí/no con el interruptor del POS |
 | `ui.input`, `ui.select`, `ui.note`, `ui.noResult(texto, clase)` | Campos y avisos |
+| `core.money(céntimos)` / `core.otherMethod(state)` / `core.literalSafe(texto)` | Importe con el formato de la tienda; el otro método de pago elegido en el cobro; texto seguro dentro de la plantilla del ticket |
 | `core.posPost` / `core.posForm` | Peticiones REST con la sesión del POS (JSON y `FormData`) |
 | `core.addScreen({id, path, title, iconPaths, build})` | Menú y ruta de una pantalla nueva |
 

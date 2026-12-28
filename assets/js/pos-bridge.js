@@ -9,6 +9,7 @@
 	// Shared pieces live in core.js.
 	var escapeHtml = core.escapeHtml;
 	var escapeAttribute = core.escapeAttribute;
+	var literalSafe = core.literalSafe;
 	var node = core.node;
 	var posPost = core.posPost;
 
@@ -34,11 +35,6 @@
 			block += '<p style="font-size:10px;">' + escapeHtml( fiscal.legal_legend ) + '</p>';
 		}
 		return html + literalSafe( block + '</div>' );
-	}
-
-	// Webkul evaluates the ticket HTML as a template literal: inserted text must not contain \, ` or ${.
-	function literalSafe( value ) {
-		return String( value ).replace( /\\/g, '\\\\' ).replace( /`/g, '\\`' ).replace( /\$\{/g, '\\${' );
 	}
 
 	function invoiceValues( bridge, customer ) {
@@ -89,8 +85,14 @@
 			html = settings.ownTemplate;
 			bridge = bridge || {};
 		}
+		// Modules put their own data in the ticket.
+		html = hooks.applyFilters( 'vfwoo_pos_ticket_html', html, order );
 		if ( ! bridge ) {
-			return html;
+			// A sale without connection has no data of the bridge yet, but a variable left in the ticket stops the printing.
+			if ( html.indexOf( '${vfwoo_' ) === -1 ) {
+				return html;
+			}
+			bridge = {};
 		}
 
 		if ( bridge.customer && ! bridge.customer.visible ) {
@@ -107,8 +109,8 @@
 		html = html.replace( /<div class="vfwoo-webkul-fiscal"[\s\S]*?<\/div>/, '' );
 		var values = invoiceValues( bridge, bridge.customer );
 
-		// A paragraph marked vfwoo-hide-empty disappears when all its VFWoo variables are empty.
-		html = html.replace( /<p\b[^>]*\bvfwoo-hide-empty\b[^>]*>[\s\S]*?<\/p>/g, function ( paragraph ) {
+		// A paragraph or a row marked vfwoo-hide-empty disappears when all its VFWoo variables are empty.
+		html = html.replace( /<(p|tr)\b[^>]*\bvfwoo-hide-empty\b[^>]*>[\s\S]*?<\/\1>/g, function ( paragraph ) {
 			var tags = paragraph.match( /\$\{vfwoo_[a-z_]+\}/g );
 			if ( ! tags ) {
 				return paragraph;
@@ -488,14 +490,14 @@
 	// Payment screen: do not create the order. Also covers reaching /pay directly.
 	hooks.addFilter( 'wkwcpos_stop_execution_payment_order', 'vfwoo-webkul-pos-bridge', function ( stop ) {
 		var problem = stop ? null : saleProblem();
-		if ( problem && problem.block ) {
-			stopMessage = problem.message;
-			return true;
-		}
-		return stop;
+		stopMessage = problem && problem.block ? problem.message : '';
+		return stop || !! stopMessage;
 	} );
 	hooks.addAction( 'wkwcpos_stop_order_execution_text', 'vfwoo-webkul-pos-bridge', function () {
-		notifySale( { block: true, message: stopMessage } );
+		// Empty when something else stopped the sale: it gives its own reason.
+		if ( stopMessage ) {
+			notifySale( { block: true, message: stopMessage } );
+		}
 	} );
 
 	// ---- Complete invoice from a ticket, from the order detail (Verifactu registers it as F3 when it must) ----

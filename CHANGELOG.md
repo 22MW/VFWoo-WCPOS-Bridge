@@ -4,7 +4,7 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.5).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.6).
 
 ### Añadido
 
@@ -20,6 +20,8 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.5).
 - **Imprimir el cierre** en ticket de 80 mm o en A4.
 - **Cajas cerradas sin pasar por la caja** (baja de un cajero, cierre automático): el cierre se crea solo y sale como «sin recuento».
 - **Hora real de las ventas sin conexión:** se guarda la de la caja, y el cierre avisa de las que llegaron después.
+- **Propina** (módulo «Propina», activado por defecto): botón en el cobro, en efectivo o con el otro método. Va siempre aparte de la venta: no lleva IVA y no entra en el total del pedido ni en el de la factura. Se ve en el ticket (también al reimprimir), en las notas del PDF, en el pedido del escritorio y en el cierre. Anular la venta la devuelve; devolver la venta, no. Funciona sin conexión. Ver D-041.
+- **Variable `${vfwoo_tip}`** para las plantillas del ticket. Si la plantilla no la lleva, la propina sale debajo del total.
 
 ### Cambiado
 
@@ -30,8 +32,14 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.5).
 
 - Ajuste «Al crear un cajero, añadirle también el rol Gestor de tienda». Las cuentas que ya tienen los dos roles no cambian.
 
+### Corregido
+
+- **Cierres:** en un turno que pasa de medianoche, las ventas por hora salen en su orden real (23 h antes que 00 h).
+- **Ticket sin conexión con variables `${vfwoo_*}`** en una plantilla que no es la del bridge: las que aún no tienen dato quedan vacías en vez de impedir la impresión.
+
 ### Notas de actualización
 
+- **Propina:** si se desactiva el módulo, anular una venta antigua que la tenía no la saca de la caja, y al reimprimir su ticket no aparece.
 - **Cierres:** se guardan los de las cajas que se cierren desde que se actualiza; los anteriores no se crean. La tabla se crea sola, sin desactivar y activar el plugin.
 - **Cierres:** el ajuste de Webkul del cierre por transacciones es el recomendado; con el cierre por pedidos, el bridge avisa en el escritorio y no cambia nada.
 - **Al desinstalar el plugin, los cierres guardados no se borran:** son documentos de la tienda.

@@ -59,7 +59,7 @@ final class Closing_Builder {
 			$total['other_day'] = array_merge( $total['other_day'], $data['other_day'] ?? array() );
 			$total['warnings']  = array_merge( $total['warnings'], $data['warnings'] ?? array() );
 		}
-		return self::finish( $total );
+		return self::finish( $total, array_column( $closings, 'shift' ) );
 	}
 
 	private static function blank(): array {
@@ -179,7 +179,7 @@ final class Closing_Builder {
 			++$this->data['sales']['valid_count'];
 			$this->data['sales']['valid'] += $amount;
 		}
-		return self::finish( $this->data );
+		return self::finish( $this->data, array( $this->data['shift'] ) );
 	}
 
 	/**
@@ -661,6 +661,11 @@ final class Closing_Builder {
 			}
 		}
 
+		// Tip already charged that did not pass the checks (Tips_Module, which may be off).
+		if ( $is_first && $order->get_meta( '_vfwoo_pos_tip_review', true ) ) {
+			$this->warn( 'tip_review', array( 'order' => $name, 'amount' => self::cents( $order->get_meta( '_vfwoo_pos_tip', true ) ) ) );
+		}
+
 		// Webkul does not notice a sale without connection sent twice.
 		$offline_id = (string) $order->get_meta( '_offline_id', true );
 		if ( '' === $offline_id || ! $is_first ) {
@@ -808,8 +813,10 @@ final class Closing_Builder {
 
 	/**
 	 * Totals that depend on others, and the order of the lists.
+	 *
+	 * @param array<int,array<string,mixed>> $shifts `shift` of each closing in `data`.
 	 */
-	private static function finish( array $data ): array {
+	private static function finish( array $data, array $shifts ): array {
 		$sales            = &$data['sales'];
 		$sales['net']     = $sales['total'] - $sales['cancelled'] - $sales['refunded'];
 		$sales['average'] = $sales['valid_count'] ? (int) round( $sales['valid'] / $sales['valid_count'] ) : 0;
@@ -832,9 +839,38 @@ final class Closing_Builder {
 				return array( 'cash' !== $a, $a ) <=> array( 'cash' !== $b, $b );
 			}
 		);
-		ksort( $data['hours'] );
+		$data['hours'] = self::sort_hours( $data['hours'], $shifts );
 		unset( $sales );
 		return $data;
+	}
+
+	/**
+	 * Hours in the order they happened: in a shift that goes past midnight, 23 h comes before 00 h.
+	 *
+	 * @param array<string,array<string,int>>  $hours  Rows by hour ('h23').
+	 * @param array<int,array<string,mixed>>   $shifts Shifts they belong to.
+	 */
+	private static function sort_hours( array $hours, array $shifts ): array {
+		$start    = 24;
+		$midnight = false;
+		foreach ( $shifts as $shift ) {
+			$from     = self::timestamp( min( array_filter( array( $shift['opened'], $shift['first_sale'] ) ) ) );
+			$to       = '' === $shift['closed'] ? time() : self::timestamp( $shift['closed'] );
+			$start    = min( $start, (int) wp_date( 'G', $from ) );
+			$midnight = $midnight || wp_date( 'Y-m-d', $from ) !== wp_date( 'Y-m-d', $to );
+		}
+		ksort( $hours );
+		if ( ! $midnight ) {
+			return $hours;
+		}
+		$next_day = array_filter(
+			$hours,
+			static function ( string $hour ) use ( $start ): bool {
+				return (int) substr( $hour, 1 ) < $start;
+			},
+			ARRAY_FILTER_USE_KEY
+		);
+		return array_diff_key( $hours, $next_day ) + $next_day;
 	}
 
 	private function warn( string $code, array $detail = array() ): void {

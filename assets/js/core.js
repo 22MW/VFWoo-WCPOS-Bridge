@@ -21,6 +21,28 @@
 		return escapeHtml( value );
 	}
 
+	// Webkul evaluates the ticket HTML as a template literal: inserted text must not contain \, ` or ${.
+	function literalSafe( value ) {
+		return String( value ).replace( /\\/g, '\\\\' ).replace( /`/g, '\\`' ).replace( /\$\{/g, '\\${' );
+	}
+
+	// Cents as a price, with the currency settings of the store.
+	function money( cents ) {
+		var pos = window.apif_script || {};
+		var parts = ( Math.abs( cents ) / 100 ).toFixed( 2 ).split( '.' );
+		var number = parts[ 0 ].replace( /\B(?=(\d{3})+$)/g, pos.currency_format_thousand_sep || '' ) + ( pos.currency_format_decimal_sep || '.' ) + parts[ 1 ];
+		return ( cents < 0 ? '-' : '' ) + ( pos.currency_format || '%v %s' ).replace( '%s', pos.currency_format_symbol || '' ).replace( '%v', number );
+	}
+
+	// On the payment screen, the method chosen besides cash or, if none yet, the first one of the store.
+	function otherMethod( state ) {
+		var list = ( window.apif_script && window.apif_script.logged_in && window.apif_script.logged_in.payment_option ) || [];
+		var chosen = Array.prototype.filter.call( list, function ( method ) {
+			return method.payment_slug === state.other_payments;
+		} )[ 0 ];
+		return chosen || list[ 0 ] || null;
+	}
+
 	// Creates an element with an optional class and text (text is never parsed as HTML).
 	function node( tag, className, text ) {
 		var created = document.createElement( tag );
@@ -241,6 +263,92 @@
 	// `no-order-result` for "nothing selected": pass it as className.
 	ui.noResult = function ( text, className ) {
 		return node( 'div', className || 'no-result', text );
+	};
+
+	// The POS error message. The same id replaces the previous message.
+	ui.error = function ( text, id ) {
+		if ( window.posToast ) {
+			window.posToast.error( text, { id: id, duration: 8000 } );
+		} else {
+			window.alert( text );
+		}
+	};
+
+	// The POS window (pos-modal-overlay > pos-modal-content), as the discount one of the payment screen. It opens at once.
+	// amount(): a field for money. tabs(): options = [ [ value, text ], … ]. button(): className is pos-btn-apply,
+	// pos-btn-cancel or pos-btn-delete.
+	ui.modal = function ( title, closeText ) {
+		var overlay = node( 'div', 'pos-modal-overlay' );
+		var content = node( 'div', 'pos-modal-content' );
+		var header = node( 'div', 'pos-modal-header' );
+		var closeButton = node( 'button', 'pos-modal-close-btn', '\u00d7' );
+		var body = node( 'div', 'pos-modal-body' );
+		var footer = node( 'div', 'pos-modal-footer' );
+
+		function close() {
+			overlay.remove();
+		}
+
+		function field( text, control ) {
+			var wrap = node( 'div', 'pos-form-field' );
+			wrap.appendChild( node( 'label', '', text ) );
+			wrap.appendChild( control );
+			body.appendChild( wrap );
+		}
+
+		closeButton.type = 'button';
+		closeButton.setAttribute( 'aria-label', closeText );
+		closeButton.addEventListener( 'click', close );
+		overlay.addEventListener( 'click', function ( event ) {
+			if ( event.target === overlay ) {
+				close();
+			}
+		} );
+		// The keyboard of the POS screen behind (Enter charges the sale) must not hear what is typed here.
+		overlay.addEventListener( 'keydown', function ( event ) {
+			event.stopPropagation();
+			if ( event.key === 'Escape' ) {
+				close();
+			}
+		} );
+		header.appendChild( node( 'span', 'pos-modal-heading', title ) );
+		header.appendChild( closeButton );
+		content.appendChild( header );
+		content.appendChild( body );
+		content.appendChild( footer );
+		overlay.appendChild( content );
+		document.body.appendChild( overlay );
+
+		return {
+			body: body,
+			close: close,
+			amount: function ( text, input ) {
+				var wrap = node( 'div', 'pos-input-container' );
+				wrap.appendChild( input );
+				wrap.appendChild( node( 'div', 'pos-input-suffix', ( window.apif_script && window.apif_script.currency_format_symbol ) || '' ) );
+				field( text, wrap );
+			},
+			tabs: function ( text, options, value, onChoose ) {
+				var wrap = node( 'div', 'pos-modal-tabs' );
+				options.forEach( function ( option ) {
+					var tab = node( 'div', 'pos-modal-tab-item' + ( option[ 0 ] === value ? ' pos-item-active' : '' ), option[ 1 ] );
+					tab.addEventListener( 'click', function () {
+						Array.prototype.forEach.call( wrap.children, function ( other ) {
+							other.classList.toggle( 'pos-item-active', other === tab );
+						} );
+						onChoose( option[ 0 ] );
+					} );
+					wrap.appendChild( tab );
+				} );
+				field( text, wrap );
+			},
+			button: function ( className, text, onClick ) {
+				var button = node( 'button', className, text );
+				button.type = 'button';
+				button.addEventListener( 'click', onClick );
+				footer.appendChild( button );
+			}
+		};
 	};
 
 	// The POS preloader, shown over the whole screen. show() and hide() can be nested.
@@ -555,6 +663,9 @@
 		},
 		escapeHtml: escapeHtml,
 		escapeAttribute: escapeAttribute,
+		literalSafe: literalSafe,
+		money: money,
+		otherMethod: otherMethod,
 		node: node,
 		posUrl: posUrl,
 		posPost: posPost,

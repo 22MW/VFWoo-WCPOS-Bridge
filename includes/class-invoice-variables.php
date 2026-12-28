@@ -41,6 +41,7 @@ final class Invoice_Variables {
 			array( 'tag' => '${vfwoo_legal_legend}', 'label' => __( 'Factura: leyenda legal Veri*Factu', 'vfwoo-webkul-pos-bridge' ) ),
 			array( 'tag' => '${vfwoo_verification_url}', 'label' => __( 'Factura: URL de cotejo', 'vfwoo-webkul-pos-bridge' ) ),
 			array( 'tag' => '${vfwoo_qr}', 'label' => __( 'Factura: código QR (imagen)', 'vfwoo-webkul-pos-bridge' ) ),
+			array( 'tag' => '${vfwoo_tip}', 'label' => __( 'Propina (aparte del total; vacía si no hay)', 'vfwoo-webkul-pos-bridge' ) ),
 			array( 'tag' => '${vfwoo_customer_name}', 'label' => __( 'Cliente: nombre (solo en facturas, no en tickets)', 'vfwoo-webkul-pos-bridge' ) ),
 			array( 'tag' => '${vfwoo_customer_nif}', 'label' => __( 'Cliente: NIF (solo en facturas, no en tickets)', 'vfwoo-webkul-pos-bridge' ) ),
 			array( 'tag' => '${vfwoo_customer_address}', 'label' => __( 'Cliente: domicilio (solo en facturas, no en tickets)', 'vfwoo-webkul-pos-bridge' ) ),

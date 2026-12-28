@@ -44,6 +44,7 @@ final class Own_Template {
 			'total'    => __( 'Total', 'vfwoo-webkul-pos-bridge' ),
 			'subtotal' => __( 'Subtotal', 'vfwoo-webkul-pos-bridge' ),
 			'discount' => __( 'Descuento', 'vfwoo-webkul-pos-bridge' ),
+			'tip'      => __( 'Propina', 'vfwoo-webkul-pos-bridge' ),
 			'cash'     => __( 'Efectivo', 'vfwoo-webkul-pos-bridge' ),
 			'change'   => __( 'Cambio', 'vfwoo-webkul-pos-bridge' ),
 			'note'     => __( 'Nota', 'vfwoo-webkul-pos-bridge' ),
@@ -172,6 +173,12 @@ final class Own_Template {
 									<td></td>
 									<td><strong>{{total}}</strong></td>
 									<td><strong>${order_total}</strong></td>
+								</tr>
+								<tr class="vfwoo-hide-empty">
+									<td></td>
+									<td></td>
+									<td>{{tip}}</td>
+									<td>${vfwoo_tip}</td>
 								</tr>
 								<tr>
 									<td></td>
