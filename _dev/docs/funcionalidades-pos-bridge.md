@@ -19,7 +19,7 @@ El **POS Bridge** se instala junto al POS de Webkul (*Point of Sale for WooComme
 |---|---|
 | [1. Facturas y ticket](#1-facturas-y-ticket-según-lo-instalado) *(según lo instalado)* | Ticket fiscal · Plantilla de ticket propia · Cliente con NIF y país · Venta con límite · Cambiar factura · Estado del pedido, devolución y rectificativa · Imprimir factura y correo |
 | [2. Catálogo y marcas](#2-catálogo-y-marcas) | Marcas en la barra · Filtros del catálogo · Ventas por marca · Aviso de cambios en el catálogo |
-| [3. Uso diario](#3-uso-diario-en-la-caja-y-en-el-escritorio) | Accesos de la cabecera · Botón POS-CAJA · Cajeros gestores · Pantalla de acceso · Venta sin conexión |
+| [3. Uso diario](#3-uso-diario-en-la-caja-y-en-el-escritorio) | Accesos de la cabecera · Botón POS-CAJA · Perfiles y cajeros · Pantalla de acceso · Venta sin conexión |
 | [4. Administración del plugin](#4-administración-del-plugin) | Avisos del admin · Pantalla de ajustes · Actualizaciones |
 | [5. Referencia](#5-referencia) | Con y sin el bridge · Webkul y bridge · Tras actualizar · Limitaciones · Rutas |
 
@@ -190,6 +190,8 @@ Un botón en la **barra de administrador** que lleva a la caja, en la misma pest
 
 El perfil sale de los roles de WordPress (dev 2.1.0.2, D-037). El **cajero** vende, cobra, anula, devuelve, crea y edita clientes, imprime el ticket y la factura y cierra su caja, siempre en su tienda; no entra en el escritorio. El **gestor** (rol «Gestor de tienda») además tiene los informes, «Marcas», productos, stock, los pedidos web y los accesos de la cabecera. Sustituye al ajuste «Cajeros gestores».
 
+El gestor da de alta, edita, da de baja y reactiva a los cajeros en la sección «Cajeros» de la página del bridge (dev 2.1.0.3, D-038).
+
 ### 3.4 Pantalla de acceso del POS
 
 Cambia la pantalla de login sin tocar Webkul: **titular propio**, **texto del pie** en lugar de «Un producto de Webkul», opción de **ocultar la línea de versión** y **modo demo** que rellena usuario y contraseña (visibles para cualquiera: solo para cajas de demostración). Con todo vacío, no cambia nada.
@@ -222,7 +224,7 @@ En **POS → Settings → VFWoo Bridge**, en este orden:
 | Ticket | Usar la plantilla de ticket propia | Desactivada |
 | Correo del pedido | Adjuntar el PDF al correo de «Send order email» | Activada |
 | Pantalla de login | Titular, pie, ocultar versión, modo demo | Vacío (no cambia nada) |
-| Cajeros | Rol de gestor para los cajeros nuevos | Desactivado |
+| Cajeros | Alta, edición, baja y reactivación de cajeros | — |
 | Avisos del admin | Ocultar el aviso de compatibilidad de WooCommerce | Desactivado |
 | Filtros del catálogo | Taxonomías que se muestran como filtro | Solo la marca |
 | Recarga del catálogo | Versión actual y botón «Forzar recarga del catálogo» | — |
@@ -254,7 +256,7 @@ Todo lo de este documento lo añade el bridge: ni Webkul ni el plugin de factura
 | Marcas, filtros y ventas por marca | No | Sí |
 | Aviso de cambios en el catálogo | No | Sí |
 | Accesos de la cabecera y botón POS-CAJA | No | Sí |
-| Cajeros gestores, pantalla de acceso y avisos del admin | No | Sí |
+| Perfiles y cajeros, pantalla de acceso y avisos del admin | No | Sí |
 
 ### 5.2 Qué es de Webkul y qué añade el bridge
 

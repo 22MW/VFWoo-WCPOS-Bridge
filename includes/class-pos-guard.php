@@ -308,7 +308,7 @@ final class Pos_Guard {
 			return;
 		}
 		if ( ! empty( $_POST ) || ! empty( $_REQUEST['action'] ) || ! empty( $_REQUEST['action2'] ) ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=vfwoo-webkul-pos-bridge&vfwoo_users=1' ) );
+			wp_safe_redirect( Cashiers::url( array( 'vfwoo_cashier' => 'here' ) ) );
 			exit;
 		}
 		// phpcs:enable

@@ -240,10 +240,9 @@ final class Admin {
 				</table>
 				<?php submit_button( __( 'Guardar pantalla de login', 'vfwoo-webkul-pos-bridge' ) ); ?>
 			</form>
-			<h2><?php esc_html_e( 'Cajeros', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-			<?php self::render_profiles(); ?>
 			<?php
 			if ( empty( $missing ) ) {
+				Cashiers::render();
 				Module_Registry::render_admin_section();
 			}
 			?>
@@ -288,28 +287,5 @@ final class Admin {
 			<?php endif; ?>
 		</div>
 		<?php
-	}
-
-	/**
-	 * What each profile is and which POS accounts work as managers today. Informative: it changes no account.
-	 */
-	private static function render_profiles(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only shows a notice.
-		if ( isset( $_GET['vfwoo_users'] ) ) {
-			?>
-			<div class="notice notice-info inline"><p><?php esc_html_e( 'Los usuarios de la caja solo los puede crear, cambiar o borrar un administrador en la pantalla de Webkul.', 'vfwoo-webkul-pos-bridge' ); ?></p></div>
-			<?php
-		}
-		$managers = Profiles::pos_managers();
-		?>
-		<p><?php esc_html_e( 'Un cajero vende, cobra, anula y devuelve en su tienda, y no entra en el escritorio de WordPress. Un gestor (rol «Gestor de tienda») además ve los informes y gestiona productos, stock y clientes.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<?php if ( $managers ) : ?>
-			<p><?php esc_html_e( 'Estas cuentas de la caja también son gestor o administrador, así que tienen más permisos que un cajero:', 'vfwoo-webkul-pos-bridge' ); ?></p>
-			<ul class="ul-disc">
-				<?php foreach ( $managers as $user ) : ?>
-					<li><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ') · ' . ( Profiles::is_admin( (int) $user->ID ) ? __( 'Administrador', 'vfwoo-webkul-pos-bridge' ) : __( 'Gestor', 'vfwoo-webkul-pos-bridge' ) ) ); ?></li>
-				<?php endforeach; ?>
-			</ul>
-		<?php endif;
 	}
 }

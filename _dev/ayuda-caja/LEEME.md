@@ -29,7 +29,7 @@ Esta carpeta es la copia de la documentación de ayuda de la caja DEFACWOO. Cada
 
 **Un solo perfil.** Cajero y gestor de la tienda son el mismo usuario: el bridge da el rol *Gestor de tienda* a los cajeros que se crean con el ajuste **Cajeros gestores** activado (por defecto está desactivado, y no cambia a los usuarios que ya existían). Por eso las páginas no separan «cajero» y «gestor».
 
-**La configuración no está aquí a propósito.** La caja se entrega configurada: usuarios, puntos de venta, ajustes, formas de pago, plantillas de ticket, licencia y ajustes del bridge los hace el equipo de DEFACWOO. Cuando una página toca algo de eso, remite a «escríbenos».
+**La configuración no está aquí a propósito.** La caja se entrega configurada: puntos de venta, ajustes, formas de pago, plantillas de ticket, licencia y ajustes del bridge los hace el equipo de DEFACWOO. Cuando una página toca algo de eso, remite a «escríbenos». Excepción (dev 2.1.0.3, D-038): el gestor da de alta y de baja a los cajeros en **WooCommerce → VFWoo Webkul Bridge → Cajeros**; falta su página de ayuda.
 
 ## De dónde sale lo que dicen
 

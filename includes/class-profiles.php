@@ -90,27 +90,6 @@ final class Profiles {
 	}
 
 	/**
-	 * POS accounts that can also run the store (they work as managers).
-	 *
-	 * @return \WP_User[]
-	 */
-	public static function pos_managers(): array {
-		return array_values(
-			array_filter(
-				get_users(
-					array(
-						'role'    => 'pos_user',
-						'orderby' => 'login',
-					)
-				),
-				static function ( $user ): bool {
-					return self::can_manage( (int) $user->ID );
-				}
-			)
-		);
-	}
-
-	/**
 	 * @return string[]
 	 */
 	private static function roles( int $user_id ): array {

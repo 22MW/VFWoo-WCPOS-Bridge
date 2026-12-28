@@ -227,3 +227,14 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Retirado:** `Cashier_Roles` y su casilla; la opción `vfwoo_webkul_cashier_manager_role` queda sin leer.
 - **Tras actualizar Webkul:** repasar las listas `ROUTES` y `AJAX` de `Pos_Guard` contra sus rutas y acciones nuevas.
 - **Estado:** probado en staging (dev 2.1.0.2) con cajero y gestor; sin publicar.
+
+## D-038 — Alta, edición y baja de cajeros en el admin del bridge
+- **Decisión del usuario (2026-12-28):** el gestor da de alta cajeros con nombre, correo y contraseña (apellidos y teléfono, opcionales), desde el admin del bridge y nunca desde la caja. El cajero no da de alta a nadie.
+- **Quién toca qué** (`Cashiers::can_touch`): el gestor, solo cuentas cuyo único rol o permiso propio es `pos_user`; el administrador, también `pos_user` + `shop_manager`. Nadie a sí mismo ni a un administrador. Se releen los roles en cada acción. Una cuenta con permisos sueltos añadidos no se cambia aquí.
+- **Baja = desactivar.** Cuenta como de baja con `user_status = 1` más la marca `_vfwoo_pos_disabled`, o con `user_status = 1` si la cuenta solo es de cajero. Así vale también activar o desactivar desde la lista de Webkul. Se corta en la entrada, en la API de la caja y en las contraseñas de aplicación.
+- **Cajón abierto al dar de baja:** se cierra con la función y la nota automática de Webkul, para que el cierre lo trate como «sin recuento».
+- **Contraseñas:** WordPress, WooCommerce y Webkul las limpian de forma distinta; se rechazan los caracteres en los que no coinciden (comillas, barra invertida, `<`, `%` y espacios en los extremos o seguidos). No se guarda `wp_login_pass`, y al cambiar la contraseña se borra la copia antigua que dejó Webkul.
+- **Tienda:** no se cambia con el cajón abierto, porque el cajón es de una tienda.
+- **Límite conocido:** la pantalla de acceso de Webkul no enseña ningún error, tampoco con la contraseña mal; el cajero de baja solo ve que no entra.
+- **Tras actualizar Webkul:** repasar `wkwcpos_allow_user_roles_to_acess_pos_api`, `_wkwcpos_last_logged_in_token`, `close_open_drawer()` y la tabla `woocommerce_pos_outlet_map`.
+- **Estado:** probado en staging (dev 2.1.0.3); sin publicar.

@@ -20,12 +20,14 @@ final class Plugin {
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-requirements.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-capabilities.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-profiles.php';
+		require_once VFWOO_WEBKUL_PATH . 'includes/class-cashiers.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-catalog-integration.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-invoice-variables.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-own-template.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/core/class-module-registry.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin.php';
 		new Admin();
+		new Cashiers();
 		new Invoice_Variables();
 
 		if ( ! Requirements::are_met() ) {

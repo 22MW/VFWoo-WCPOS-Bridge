@@ -4,17 +4,20 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.2).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.3).
 
 ### Añadido
 
 - **Perfiles de la caja: cajero, gestor y administrador.** Salen de los roles que la cuenta ya tiene en WordPress; no hay ningún rol nuevo. El gestor (rol «Gestor de tienda») sigue como hasta ahora. El cajero vende, cobra, anula y devuelve en su tienda, crea y edita clientes y cierra su caja. Ver D-037.
 - **El cajero imprime la factura y la rectificativa en PDF** de los pedidos de caja de su tienda.
-- **Lista de cuentas de la caja que también son gestor o administrador** en la página del bridge. Solo informa: no cambia ninguna cuenta.
+- **Alta, edición y baja de cajeros en la página del bridge**, sección «Cajeros», para gestores y administradores. El alta pide nombre, correo y contraseña; apellidos y teléfono son opcionales. La tienda se asigna sola si solo hay una activa. La contraseña no se envía por correo ni se guarda aparte. Ver D-038.
+- **Dar de baja no borra la cuenta:** cierra sus sesiones, impide entrar en la caja y conserva ventas y cierres. Se puede reactivar. Si tiene la caja abierta, avisa y, al confirmar, la cierra sin recuento.
+- **Lista de todas las cuentas de la caja** con su tienda, perfil y estado. Las de gestores solo las cambia un administrador, que también elige el perfil; las de administradores no se cambian aquí.
 
 ### Cambiado
 
-- **Refuerzo de permisos por perfil** en el servidor y en la caja. El cajero ve los pedidos de su tienda y sus propios cajones y cierres; ya no tiene los informes de la tienda, «Marcas» (la pantalla de ventas; la categoría de la pantalla de inicio sigue), los ajustes de la tienda, borrar clientes ni el escritorio de WordPress. Desde la caja solo se editan o borran cuentas que sean únicamente de cliente. Los usuarios de la caja los gestiona un administrador.
+- **Refuerzo de permisos por perfil** en el servidor y en la caja. El cajero ve los pedidos de su tienda y sus propios cajones y cierres; ya no tiene los informes de la tienda, «Marcas» (la pantalla de ventas; la categoría de la pantalla de inicio sigue), los ajustes de la tienda, borrar clientes ni el escritorio de WordPress. Desde la caja solo se editan o borran cuentas que sean únicamente de cliente. En la pantalla de usuarios de Webkul solo un administrador crea o cambia cuentas; el gestor pasa a la sección «Cajeros» del bridge.
+- **Una cuenta que solo es de cajero y está desactivada en Webkul ya no puede entrar** ni usar la caja.
 
 ### Eliminado
 

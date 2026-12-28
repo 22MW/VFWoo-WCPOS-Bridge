@@ -4,7 +4,7 @@
 
 ## Plugin objetivo
 
-`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.2`, Woo Point of Sale **7.4.1** de Webkul)
+`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.3`, Woo Point of Sale **7.4.1** de Webkul)
 
 ## Instrucciones vigentes
 
@@ -18,7 +18,8 @@
 ## Hecho (2026-12-28)
 
 - **Dev 2.1.0.2, sin publicar: perfiles y refuerzo de permisos** (D-037; `class-profiles.php`, `class-pos-guard.php`). Probada en staging con cajero y gestor, con VFWoo Invoices 2.0.1; falta con la 1.3.0.
-- Falta: pantalla propia para dar de alta cajeros; hasta entonces solo un administrador, en la de Webkul. Páginas de `ayuda-caja/` por separar en cajero y gestor.
+- **Dev 2.1.0.3, sin publicar: alta, edición y baja de cajeros** en la página del bridge (D-038; `class-cashiers.php`). Probada en staging; falta con la 1.3.0.
+- Falta: páginas de `ayuda-caja/` por separar en cajero y gestor.
 
 ## Hecho (2026-11-23)
 
