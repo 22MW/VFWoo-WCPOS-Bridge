@@ -215,3 +215,15 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Riesgos asumidos:** sobreventa si otra caja o la web venden lo mismo durante el corte (el stock de WooCommerce puede quedar negativo). La caja solo vende sin red si ya estaba abierta: el service worker de la 7.4.1 se registra pero no controla `/pos` (alcance `…/plugins/woo-point-of-sale/assets/`) y solo precarga JS/CSS, así que recargar sin red falla. Siguen bloqueados por Webkul sin red: clientes nuevos, cupones, fijar productos.
 - **Fragilidad conocida:** si Webkul renombra la bandera en una actualización, el getter no se aplica y vuelve el bloqueo de siempre (falla seguro). Tras actualizar Webkul, repetir la prueba.
 - **Estado:** publicada en la 2.1.0 (dev 2.0.0.6); probada en local por el usuario (2026-11-23): con red valida como siempre y sin red vende y sincroniza.
+
+## D-037 — Perfiles de la caja: cajero, gestor y administrador
+- **Decisión del usuario (2026-12-28):** separar lo que hace un cajero de lo que hace un gestor. El cajero sigue anulando y devolviendo, y cambia precios de línea, descuentos y recargos como antes.
+- **Sin rol nuevo** (`Profiles`): administrador = `manage_options`; gestor = `manage_woocommerce`; cajero = `pos_user` sin `manage_woocommerce`. Los límites del cajero se aplican a toda sesión de la caja que no sea gestor ni administrador, para que un rol inesperado nunca tenga más.
+- **Refuerzo de permisos por perfil** (`Pos_Guard`): un solo sitio, antes de que actúe Webkul, para sus rutas REST, su AJAX y el escritorio. `create-order` no se toca. Los rechazos son 403: con un 401 la caja cierra la sesión.
+- **Gancho:** `rest_dispatch_request`, no `rest_pre_dispatch` como decía el diseño, para usar los nombres de ruta que registra Webkul. `Order_Status` (D-029) usa ahora el mismo.
+- **Cuenta «solo de cliente»:** se mira por permisos, no por nombre de rol, para no dejar fuera los roles de cliente de otros plugins.
+- **PDF del cajero:** solo pedidos de caja de su tienda, con el lector de VFWoo tal como lo usa un cliente: sirve documentos ya creados, no crea ninguno.
+- **Invitados del QR de Webkul** (`customer_qr`): no se limitan, salvo en cuentas de cliente; ese añadido no está instalado ni probado.
+- **Retirado:** `Cashier_Roles` y su casilla; la opción `vfwoo_webkul_cashier_manager_role` queda sin leer.
+- **Tras actualizar Webkul:** repasar las listas `ROUTES` y `AJAX` de `Pos_Guard` contra sus rutas y acciones nuevas.
+- **Estado:** probado en staging (dev 2.1.0.2) con cajero y gestor; sin publicar.

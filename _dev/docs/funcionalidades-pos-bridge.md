@@ -186,9 +186,9 @@ Las pantallas de administración se abren **dentro del POS**, en una ventana a l
 
 Un botón en la **barra de administrador** que lleva a la caja, en la misma pestaña. Construye la dirección siempre con el endpoint guardado en Webkul, así que **se actualiza solo** si ese endpoint cambia. Lo ve quien tiene permiso de POS o de gestión de WooCommerce.
 
-### 3.3 Cajeros gestores
+### 3.3 Perfiles: cajero, gestor y administrador
 
-Interruptor (**desactivado por defecto**) que añade el rol **«Gestor de tienda»** a los cajeros que se creen desde Webkul. Con él, los accesos de la cabecera y el botón «Imprimir factura» funcionan para ese cajero. **Solo afecta a los cajeros creados después de activarlo.**
+El perfil sale de los roles de WordPress (dev 2.1.0.2, D-037). El **cajero** vende, cobra, anula, devuelve, crea y edita clientes, imprime el ticket y la factura y cierra su caja, siempre en su tienda; no entra en el escritorio. El **gestor** (rol «Gestor de tienda») además tiene los informes, «Marcas», productos, stock, los pedidos web y los accesos de la cabecera. Sustituye al ajuste «Cajeros gestores».
 
 ### 3.4 Pantalla de acceso del POS
 

@@ -63,6 +63,9 @@ final class Ticket_Invoice {
 		if ( ! Pos_Auth::is_valid( $request->get_param( 'logged_in_user_id' ) ) ) {
 			return Pos_Auth::unauthorized();
 		}
+		if ( ! $this->can_use_order( $request ) ) {
+			return $this->failure( $this->state_message( 'none' ) );
+		}
 
 		$state = $this->state( absint( $request->get_param( 'order_id' ) ) );
 		return array(
@@ -76,6 +79,9 @@ final class Ticket_Invoice {
 	public function handle_issue( \WP_REST_Request $request ) {
 		if ( ! Pos_Auth::is_valid( $request->get_param( 'logged_in_user_id' ) ) ) {
 			return Pos_Auth::unauthorized();
+		}
+		if ( ! $this->can_use_order( $request ) ) {
+			return $this->failure( $this->state_message( 'none' ) );
 		}
 
 		$order_id    = absint( $request->get_param( 'order_id' ) );
@@ -143,6 +149,15 @@ final class Ticket_Invoice {
 			'message' => $message,
 			'bridge'  => $order ? Order_Integration::bridge_block( $order, true ) : null,
 		);
+	}
+
+	/**
+	 * A cashier only works with the orders of their outlet. Called with the session already checked.
+	 */
+	private function can_use_order( \WP_REST_Request $request ): bool {
+		$user_id = absint( $request->get_param( 'logged_in_user_id' ) );
+		return ! Profiles::is_limited( $user_id )
+			|| Profiles::order_in_outlet( wc_get_order( absint( $request->get_param( 'order_id' ) ) ), $user_id );
 	}
 
 	/**

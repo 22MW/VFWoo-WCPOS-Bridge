@@ -25,6 +25,8 @@ Esta carpeta es la copia de la documentación de ayuda de la caja DEFACWOO. Cada
 
 ## Notas para el responsable
 
+> **Por revisar (dev 2.1.0.2, D-037):** cajero y gestor ya son perfiles distintos y el ajuste «Cajeros gestores» se ha retirado. Estas páginas describen lo que ve un gestor.
+
 **Un solo perfil.** Cajero y gestor de la tienda son el mismo usuario: el bridge da el rol *Gestor de tienda* a los cajeros que se crean con el ajuste **Cajeros gestores** activado (por defecto está desactivado, y no cambia a los usuarios que ya existían). Por eso las páginas no separan «cajero» y «gestor».
 
 **La configuración no está aquí a propósito.** La caja se entrega configurada: usuarios, puntos de venta, ajustes, formas de pago, plantillas de ticket, licencia y ajustes del bridge los hace el equipo de DEFACWOO. Cuando una página toca algo de eso, remite a «escríbenos».

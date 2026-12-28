@@ -19,6 +19,7 @@ final class Plugin {
 
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-requirements.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-capabilities.php';
+		require_once VFWOO_WEBKUL_PATH . 'includes/class-profiles.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-catalog-integration.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-invoice-variables.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-own-template.php';
@@ -36,6 +37,7 @@ final class Plugin {
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-order-integration.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-customer-integration.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-pos-auth.php';
+		require_once VFWOO_WEBKUL_PATH . 'includes/class-pos-guard.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-brand-report.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-ticket-invoice.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-order-status.php';
@@ -45,7 +47,7 @@ final class Plugin {
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin-notices.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin-shortcuts.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin-bar.php';
-		require_once VFWOO_WEBKUL_PATH . 'includes/class-cashier-roles.php';
+		new Pos_Guard();
 		new Order_Integration();
 		new Order_Status();
 		new Catalog_Integration();
@@ -54,7 +56,6 @@ final class Plugin {
 		new Login_Screen();
 		new Admin_Notices();
 		new Admin_Bar();
-		new Cashier_Roles();
 		Module_Registry::register_hooks();
 
 		// The invoicing plugins load their classes during plugins_loaded, so what they offer is asked on init.

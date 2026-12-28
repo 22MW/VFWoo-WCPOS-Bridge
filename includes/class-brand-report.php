@@ -33,6 +33,14 @@ final class Brand_Report {
 		if ( ! Pos_Auth::is_valid( $request->get_param( 'logged_in_user_id' ) ) ) {
 			return Pos_Auth::unauthorized();
 		}
+		// Sales of the whole store: managers and administrators.
+		if ( ! Profiles::can_manage( absint( $request->get_param( 'logged_in_user_id' ) ) ) ) {
+			return array(
+				'success' => false,
+				'status'  => 403,
+				'message' => __( 'Tu perfil no permite ver este informe.', 'vfwoo-webkul-pos-bridge' ),
+			);
+		}
 
 		$range = $this->range( (string) $request->get_param( 'start_date' ), (string) $request->get_param( 'end_date' ) );
 		if ( is_string( $range ) ) {

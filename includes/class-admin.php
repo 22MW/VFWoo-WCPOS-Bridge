@@ -18,7 +18,6 @@ final class Admin {
 		add_action( 'admin_post_vfwoo_webkul_bump_catalog', array( $this, 'bump_catalog' ) );
 		add_action( 'admin_post_vfwoo_webkul_save_login', array( $this, 'save_login' ) );
 		add_action( 'admin_post_vfwoo_webkul_save_notices', array( $this, 'save_notices' ) );
-		add_action( 'admin_post_vfwoo_webkul_save_cashiers', array( $this, 'save_cashiers' ) );
 		add_action( 'admin_post_vfwoo_webkul_save_template', array( $this, 'save_template' ) );
 		add_action( 'admin_post_vfwoo_webkul_save_email_pdf', array( $this, 'save_email_pdf' ) );
 	}
@@ -89,18 +88,6 @@ final class Admin {
 			),
 			false
 		);
-
-		wp_safe_redirect( add_query_arg( 'vfwoo_saved', '1', wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=vfwoo-webkul-pos-bridge' ) ) );
-		exit;
-	}
-
-	public function save_cashiers(): void {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'No tienes permisos para hacer esto.', 'vfwoo-webkul-pos-bridge' ), '', array( 'response' => 403 ) );
-		}
-		check_admin_referer( 'vfwoo_webkul_save_cashiers' );
-
-		update_option( Cashier_Roles::OPTION, ! empty( $_POST['vfwoo_cashier_manager'] ) ? '1' : '0', false ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
 
 		wp_safe_redirect( add_query_arg( 'vfwoo_saved', '1', wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=vfwoo-webkul-pos-bridge' ) ) );
 		exit;
@@ -254,16 +241,7 @@ final class Admin {
 				<?php submit_button( __( 'Guardar pantalla de login', 'vfwoo-webkul-pos-bridge' ) ); ?>
 			</form>
 			<h2><?php esc_html_e( 'Cajeros', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="vfwoo_webkul_save_cashiers" />
-				<?php wp_nonce_field( 'vfwoo_webkul_save_cashiers' ); ?>
-				<p><label>
-					<input type="checkbox" name="vfwoo_cashier_manager" value="1" <?php checked( Cashier_Roles::enabled() ); ?> />
-					<?php esc_html_e( 'Al crear un cajero, añadirle también el rol «Gestor de tienda»', 'vfwoo-webkul-pos-bridge' ); ?>
-				</label></p>
-				<p class="description"><?php esc_html_e( 'Con él, los accesos a Panel, Productos, Informes y Análisis del POS funcionan para ese cajero. Solo afecta a los cajeros que se creen después de activarlo; los que ya existen no cambian. El rol «Gestor de tienda» da acceso amplio a WooCommerce: actívalo solo si quieres que los cajeros gestionen la tienda.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-				<?php submit_button( __( 'Guardar cajeros', 'vfwoo-webkul-pos-bridge' ) ); ?>
-			</form>
+			<?php self::render_profiles(); ?>
 			<?php
 			if ( empty( $missing ) ) {
 				Module_Registry::render_admin_section();
@@ -312,4 +290,26 @@ final class Admin {
 		<?php
 	}
 
+	/**
+	 * What each profile is and which POS accounts work as managers today. Informative: it changes no account.
+	 */
+	private static function render_profiles(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only shows a notice.
+		if ( isset( $_GET['vfwoo_users'] ) ) {
+			?>
+			<div class="notice notice-info inline"><p><?php esc_html_e( 'Los usuarios de la caja solo los puede crear, cambiar o borrar un administrador en la pantalla de Webkul.', 'vfwoo-webkul-pos-bridge' ); ?></p></div>
+			<?php
+		}
+		$managers = Profiles::pos_managers();
+		?>
+		<p><?php esc_html_e( 'Un cajero vende, cobra, anula y devuelve en su tienda, y no entra en el escritorio de WordPress. Un gestor (rol «Gestor de tienda») además ve los informes y gestiona productos, stock y clientes.', 'vfwoo-webkul-pos-bridge' ); ?></p>
+		<?php if ( $managers ) : ?>
+			<p><?php esc_html_e( 'Estas cuentas de la caja también son gestor o administrador, así que tienen más permisos que un cajero:', 'vfwoo-webkul-pos-bridge' ); ?></p>
+			<ul class="ul-disc">
+				<?php foreach ( $managers as $user ) : ?>
+					<li><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ') · ' . ( Profiles::is_admin( (int) $user->ID ) ? __( 'Administrador', 'vfwoo-webkul-pos-bridge' ) : __( 'Gestor', 'vfwoo-webkul-pos-bridge' ) ) ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif;
+	}
 }

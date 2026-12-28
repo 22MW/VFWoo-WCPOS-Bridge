@@ -13,6 +13,9 @@ namespace VFWoo_Webkul_POS_Bridge;
 defined( 'ABSPATH' ) || exit;
 
 final class Order_Status {
+	/**
+	 * Route as Webkul registers it.
+	 */
 	private const ROUTE = '/pos/v1/update-order-status';
 
 	/**
@@ -21,19 +24,18 @@ final class Order_Status {
 	public const ALLOWED = array( 'completed', 'cancelled', 'refunded' );
 
 	public function __construct() {
-		add_filter( 'rest_pre_dispatch', array( $this, 'restrict' ), 10, 3 );
+		add_filter( 'rest_dispatch_request', array( $this, 'restrict' ), 10, 3 );
 	}
 
 	/**
 	 * Answers with Webkul's own failure shape before its endpoint runs, so the POS shows its usual error.
 	 *
-	 * @param mixed            $result  Pre-calculated result (null to go on).
-	 * @param mixed            $server  REST server.
+	 * @param mixed            $result  Response already decided by another filter (null to go on).
 	 * @param \WP_REST_Request $request Request.
+	 * @param mixed            $route   Route as registered.
 	 */
-	public function restrict( $result, $server, $request ) {
-		unset( $server );
-		if ( null !== $result || ! $request instanceof \WP_REST_Request || self::ROUTE !== $request->get_route() ) {
+	public function restrict( $result, $request, $route ) {
+		if ( null !== $result || self::ROUTE !== $route || ! $request instanceof \WP_REST_Request ) {
 			return $result;
 		}
 

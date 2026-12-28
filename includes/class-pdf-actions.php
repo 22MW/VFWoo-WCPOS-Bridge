@@ -44,10 +44,12 @@ final class Pdf_Actions {
 	}
 
 	/**
-	 * Who gets the print button: whoever can open an order in the admin, like VFWoo's own PDF screen.
+	 * Who gets the print button: whoever can open an order in the admin, like VFWoo's own PDF screen,
+	 * and the cashiers, who can only print the orders of their outlet (see redirect_to_pdf()).
 	 */
 	public static function can_print(): bool {
-		return Capabilities::invoices() && is_user_logged_in() && current_user_can( 'edit_shop_orders' );
+		return Capabilities::invoices() && is_user_logged_in()
+			&& ( current_user_can( 'edit_shop_orders' ) || Profiles::is_cashier( get_current_user_id() ) );
 	}
 
 	/**
@@ -146,7 +148,8 @@ final class Pdf_Actions {
 
 	/**
 	 * Target of the POS «Imprimir factura» and «Imprimir rectificativa» buttons. VFWoo's PDF screen asks for a nonce tied to the browser
-	 * session, so the link is built here, in that session, and the browser is sent to it.
+	 * session, so the link is built here, in that session, and the browser is sent to it. A cashier gets the document from
+	 * here directly, only for the orders of their outlet.
 	 */
 	public function redirect_to_pdf(): void {
 		if ( ! self::can_print() ) {
@@ -155,7 +158,9 @@ final class Pdf_Actions {
 		check_admin_referer( self::ACTION );
 
 		$order_id = isset( $_GET['order_id'] ) ? absint( wp_unslash( $_GET['order_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified above.
-		if ( ! $order_id || ! wc_get_order( $order_id ) ) {
+		$order    = $order_id ? wc_get_order( $order_id ) : false;
+		$cashier  = ! current_user_can( 'edit_shop_orders' );
+		if ( ! $order instanceof \WC_Order || ( $cashier && ! Profiles::order_in_outlet( $order, get_current_user_id() ) ) ) {
 			wp_die( esc_html__( 'Pedido no encontrado.', 'vfwoo-webkul-pos-bridge' ), '', array( 'response' => 404 ) );
 		}
 
@@ -172,18 +177,23 @@ final class Pdf_Actions {
 			$type        = 'credit_note';
 		}
 
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'action'   => 'vfwoo_pdf_preview',
-					'order_id' => $document_id,
-					'type'     => $type,
-					'format'   => 'pdf',
-					'_nonce'   => wp_create_nonce( 'vfwoo_pdf_preview_' . $document_id ),
-				),
-				admin_url( 'admin-post.php' )
-			)
+		$args = array(
+			'action'   => 'vfwoo_pdf_preview',
+			'order_id' => $document_id,
+			'type'     => $type,
+			'format'   => 'pdf',
+			'_nonce'   => wp_create_nonce( 'vfwoo_pdf_preview_' . $document_id ),
 		);
+		if ( $cashier ) {
+			// VFWoo's screen serves a document to the staff that edits orders or to whoever has the order key, as the
+			// customer does. The cashier's order is already checked, so the screen runs here with the key, which never
+			// leaves the server. As with a customer, it only serves documents that already exist.
+			$_GET = $args + array( 'key' => $order->get_order_key() );
+			do_action( 'admin_post_vfwoo_pdf_preview' );
+			wp_die( esc_html__( 'No hay factura disponible para este pedido.', 'vfwoo-webkul-pos-bridge' ), '', array( 'response' => 404 ) );
+		}
+
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin-post.php' ) ) );
 		exit;
 	}
 

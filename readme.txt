@@ -34,7 +34,8 @@ habitual de impresión. El bridge no instala un catálogo paralelo de plantillas
 * «Imprimir factura» en el detalle del pedido del POS (imprime el PDF de VFWoo sin salir del POS) y PDF adjunto al correo del botón «Send order email».
 * Pestaña «Productos» en el POS (módulo que se puede desactivar): lista con filtros y orden, interruptores «En la tienda» y «En la caja», acciones masivas, edición básica y alta rápida por código de barras, para cajeros con el modo de gestor de tienda; sustituye al acceso «Productos» de la cabecera.
 * Venta sin conexión con inventario centralizado: con un solo stock (el de WooCommerce) la caja cobra sin conexión con el stock que tiene guardado y el pedido se sincroniza después; con conexión se mantiene la comprobación de Webkul.
-* Accesos en la cabecera del POS a Productos, Informes, Análisis y la tienda online, con un cuadro explicativo al pasar el ratón; botón «POS-CAJA» en la barra de administrador; rol de gestor opcional para los cajeros nuevos.
+* Accesos en la cabecera del POS a Productos, Informes, Análisis y la tienda online, con un cuadro explicativo al pasar el ratón; botón «POS-CAJA» en la barra de administrador.
+* Perfiles de cajero, gestor y administrador según los roles de WordPress: cada uno ve y hace en la caja lo que le corresponde.
 * Pantalla de login del POS configurable: titular, pie, ocultar la versión de Webkul y modo demo con usuario y contraseña rellenados.
 * VFWoo es opcional: el bridge detecta lo que hay instalado (el core de facturas y, con su módulo activado, Verifactu) y enciende cada función solo si existe lo que necesita; el resto sigue funcionando.
 * Actualizaciones desde GitHub en Escritorio › Actualizaciones.

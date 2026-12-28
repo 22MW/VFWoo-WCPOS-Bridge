@@ -44,7 +44,9 @@ final class POS_Script {
 			VFWOO_WEBKUL_VERSION,
 			false
 		);
-		$config = array(
+		$user_id = get_current_user_id();
+		$config  = array(
+			'cashier'        => Profiles::is_cashier( $user_id ),
 			'catalogVersion' => Catalog_Integration::catalog_version(),
 			'versionUrl'     => esc_url_raw( rest_url( 'vfwoo-webkul/v1/catalog-version' ) ),
 			'staleNotice'    => __( 'Hay cambios en los productos. Pulsa Resync → Products para actualizar el catálogo.', 'vfwoo-webkul-pos-bridge' ),
@@ -148,7 +150,7 @@ final class POS_Script {
 			'ownTemplate'    => Own_Template::enabled() ? Own_Template::html() : '',
 		);
 
-		// The invoice PDF button needs an invoicing plugin and a user who can open orders in the admin.
+		// The invoice PDF button needs an invoicing plugin and a user who can print it (see Pdf_Actions::can_print()).
 		if ( Pdf_Actions::can_print() ) {
 			$config['pdf'] = array(
 				'url'     => esc_url_raw( admin_url( 'admin-post.php?action=' . Pdf_Actions::ACTION ) ),
@@ -158,6 +160,11 @@ final class POS_Script {
 				'creditNote'        => __( 'Imprimir rectificativa', 'vfwoo-webkul-pos-bridge' ),
 				'creditNoteLoading' => __( 'Preparando rectificativa…', 'vfwoo-webkul-pos-bridge' ),
 			);
+		}
+
+		// The sales by brand are a report of the whole store.
+		if ( ! Profiles::can_manage( $user_id ) ) {
+			unset( $config['brands'], $config['brandReportUrl'] );
 		}
 
 		// Each part of the POS extension that leans on the invoicing plugins is left out when what it needs is missing.

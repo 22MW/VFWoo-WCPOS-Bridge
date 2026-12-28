@@ -4,7 +4,25 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.1). Sin cambios todavía.
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.2).
+
+### Añadido
+
+- **Perfiles de la caja: cajero, gestor y administrador.** Salen de los roles que la cuenta ya tiene en WordPress; no hay ningún rol nuevo. El gestor (rol «Gestor de tienda») sigue como hasta ahora. El cajero vende, cobra, anula y devuelve en su tienda, crea y edita clientes y cierra su caja. Ver D-037.
+- **El cajero imprime la factura y la rectificativa en PDF** de los pedidos de caja de su tienda.
+- **Lista de cuentas de la caja que también son gestor o administrador** en la página del bridge. Solo informa: no cambia ninguna cuenta.
+
+### Cambiado
+
+- **Refuerzo de permisos por perfil** en el servidor y en la caja. El cajero ve los pedidos de su tienda y sus propios cajones y cierres; ya no tiene los informes de la tienda, «Marcas» (la pantalla de ventas; la categoría de la pantalla de inicio sigue), los ajustes de la tienda, borrar clientes ni el escritorio de WordPress. Desde la caja solo se editan o borran cuentas que sean únicamente de cliente. Los usuarios de la caja los gestiona un administrador.
+
+### Eliminado
+
+- Ajuste «Al crear un cajero, añadirle también el rol Gestor de tienda». Las cuentas que ya tienen los dos roles no cambian.
+
+### Notas de actualización
+
+- En cada caja, hacer una vez **Resync → Orders** con la sesión del cajero, para que la lista de pedidos guardada en el navegador se quede solo con los de su tienda.
 
 ## [2.1.0] - 2026-11-23
 

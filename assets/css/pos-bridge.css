@@ -418,3 +418,10 @@ iframe.vfwoo-pdf-frame {
 		animation-duration: 2.4s;
 	}
 }
+
+/* Cashier profile: actions the server does not allow (see limitCashierScreen() in pos-bridge.js). */
+.vfwoo-cashier .pos-customer-add .delete-pos-customer,
+.vfwoo-cashier #select-display-stock,
+.vfwoo-cashier #select-gtin-visibility {
+	display: none !important;
+}

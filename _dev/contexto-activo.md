@@ -4,7 +4,7 @@
 
 ## Plugin objetivo
 
-`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo desde `2.1.0.1`, Woo Point of Sale **7.4.1** de Webkul)
+`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.2`, Woo Point of Sale **7.4.1** de Webkul)
 
 ## Instrucciones vigentes
 
@@ -14,6 +14,11 @@
 - **Release:** con `_dev/deploy-release.sh` (primero `--dry-run`); token en `_dev/.env`; el actualizador no se activa en copias con `.git`. Ver `proceso-release.md` y D-019. El script exige el árbol limpio: los documentos internos sin versionar (`_dev/comercial/`, costes, landing de Rafa, respuesta a Webkul) están excluidos en local con `.git/info/exclude` (el repo es **público**: nunca subirlos).
 - **Probar en local por HTTPS:** `https://pos.local/pos` (por `http` el navegador no permite service workers). La caja guarda el JS/CSS en caché: tras un cambio, recargar con Ctrl+F5.
 - **Traducción de Webkul:** `_dev/traducciones/` (README allí). El `.po` es la fuente; el `.json` se regenera con `po2json.py`. **No va en el ZIP**: copiar a mano `wc_pos-es_ES.mo` y el `.json` con hash a `wp-content/languages/plugins/` de cada sitio.
+
+## Hecho (2026-12-28)
+
+- **Dev 2.1.0.2, sin publicar: perfiles y refuerzo de permisos** (D-037; `class-profiles.php`, `class-pos-guard.php`). Probada en staging con cajero y gestor, con VFWoo Invoices 2.0.1; falta con la 1.3.0.
+- Falta: pantalla propia para dar de alta cajeros; hasta entonces solo un administrador, en la de Webkul. Páginas de `ayuda-caja/` por separar en cajero y gestor.
 
 ## Hecho (2026-11-23)
 
@@ -30,7 +35,7 @@
 
 ## Pendiente
 
-- **Sin probar de la 2.1.0:** cajero sin modo gestor (no debe ver la pestaña Productos); vendedor con WCFM; Master Stock; Safari y tablet; tema oscuro y otro color primario con el diseño nuevo; fotos de variaciones; «Cambiar factura» (ventana) y aviso de catálogo con los componentes del POS.
+- **Sin probar de la 2.1.0:** vendedor con WCFM; Master Stock; Safari y tablet; tema oscuro y otro color primario con el diseño nuevo; fotos de variaciones; «Cambiar factura» (ventana) y aviso de catálogo con los componentes del POS.
 - **Pruebas en `pos.local` de lo publicado en 2.0.0** (detalle en `roadmap.md`): activar el core y Verifactu (copia → desactivar el `vfwoo` antiguo → activar «VFWoo Invoices» y «VFWoo Verifactu» con su módulo); «Cambiar factura» con y sin Verifactu (empresa, país, cambio de cliente, F3 con la F2 aceptada); «Imprimir rectificativa» de #39212; Anular y Devolver con su confirmación (y en Safari); correo con PDF; plantilla de ticket propia con F1.
 - **Tras actualizar Webkul:** repetir la prueba de venta sin conexión (la bandera `wk_pos_validate_product_at_pay` puede cambiar) y revisar la traducción (textos nuevos).
 - **Opcional:** que el bridge lleve y cargue solo la traducción (hoy se copia a mano); `.json` para las pantallas JS nuevas de Webkul (asignación masiva…); service worker propio con alcance en `/pos` para arrancar la caja sin red.

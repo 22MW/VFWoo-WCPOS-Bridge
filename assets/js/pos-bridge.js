@@ -1447,6 +1447,23 @@
 
 	allowOfflineSales();
 
+	// ---- Cashier profile ----
+	// Leaves out what the server does not let a cashier do (see Pos_Guard): the store reports in the menu and,
+	// with the class on the page (pos-bridge.css), the button that deletes customers and the store settings.
+	function limitCashierScreen() {
+		if ( ! config || ! config.cashier ) {
+			return;
+		}
+		document.documentElement.classList.add( 'vfwoo-cashier' );
+		hooks.addFilter( 'wkwcpos_menus_list', 'vfwoo-webkul-pos-bridge-cashier', function ( menus ) {
+			return Array.isArray( menus ) ? menus.filter( function ( menu ) {
+				return ! /\/reports\/?$/.test( String( menu && menu.to ) );
+			} ) : menus;
+		} );
+	}
+
+	limitCashierScreen();
+
 	hooks.addFilter( 'wkwcpos_modify_load_category_products', 'vfwoo-webkul-pos-bridge', filterBrandProducts );
 
 	hooks.addFilter( 'wkwc_add_custom_field_in_form_after_email', 'vfwoo-webkul-pos-bridge', renderNifField );
