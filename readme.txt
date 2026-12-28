@@ -34,6 +34,7 @@ habitual de impresión. El bridge no instala un catálogo paralelo de plantillas
 * «Imprimir factura» en el detalle del pedido del POS (imprime el PDF de VFWoo sin salir del POS) y PDF adjunto al correo del botón «Send order email».
 * Pestaña «Productos» en el POS (módulo que se puede desactivar): lista con filtros y orden, interruptores «En la tienda» y «En la caja», acciones masivas, edición básica y alta rápida por código de barras, para cajeros con el modo de gestor de tienda; sustituye al acceso «Productos» de la cabecera. Botones «+10» y «+100» para sumar stock.
 * Pago compartido (módulo): en el cobro, un botón pone en el otro método de pago lo que falta después del efectivo.
+* Cierres de caja (módulo): al cerrar, guarda un resumen que ya no cambia, con apertura y cierre, formas de pago, efectivo esperado y contado, descuentos, devoluciones, IVA por tipo, tipos de producto y ventas por hora. Se ve en la pestaña «Cierres» y se imprime en ticket de 80 mm o en A4. Gestores y administradores ven también el día de la tienda.
 * Venta sin conexión con inventario centralizado: con un solo stock (el de WooCommerce) la caja cobra sin conexión con el stock que tiene guardado y el pedido se sincroniza después; con conexión se mantiene la comprobación de Webkul.
 * Accesos en la cabecera del POS a Productos, Informes, Análisis y la tienda online, con un cuadro explicativo al pasar el ratón; botón «POS-CAJA» en la barra de administrador.
 * Perfiles de cajero, gestor y administrador según los roles de WordPress: cada uno ve y hace en la caja lo que le corresponde.
@@ -45,4 +46,5 @@ habitual de impresión. El bridge no instala un catálogo paralelo de plantillas
 
 Desde el POS se devuelve el pedido entero («Devolver»); la devolución de un solo producto se hace en WooCommerce. VFWoo genera la rectificativa.
 Venta sin conexión: con inventario centralizado el bridge deja cobrar sin conexión con el stock guardado en la caja, que debe estar ya abierta; si otra caja o la web venden lo mismo mientras tanto, se puede vender de más. Recargar la caja sin conexión no funciona (limitación de Webkul).
+El cierre de caja es un documento interno de control: no es una factura ni sustituye a las facturas. Los cierres guardados no se borran al desinstalar el plugin.
 Antes de usarlo en una tienda real, prueba el flujo en staging con el modo Sandbox de VFWoo.

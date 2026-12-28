@@ -3,7 +3,7 @@
  * Plugin Name: VFWoo Webkul POS Bridge
  * Plugin URI: https://verifacwoo.com/
  * Description: Integraciones de Veri*Fac*WOO para WooCommerce Point of Sale de Webkul.
- * Version: 2.1.0.4
+ * Version: 2.1.0.5
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce, woo-point-of-sale
@@ -18,12 +18,20 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VFWOO_WEBKUL_VERSION', '2.1.0.4' );
+define( 'VFWOO_WEBKUL_VERSION', '2.1.0.5' );
 define( 'VFWOO_WEBKUL_FILE', __FILE__ );
 define( 'VFWOO_WEBKUL_PATH', plugin_dir_path( __FILE__ ) );
 define( 'VFWOO_WEBKUL_URL', plugin_dir_url( __FILE__ ) );
 
 require_once VFWOO_WEBKUL_PATH . 'includes/class-plugin.php';
+
+// The hourly task of the "Cierres" module; it is scheduled again when the plugin is back.
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		wp_clear_scheduled_hook( 'vfwoo_webkul_closings' );
+	}
+);
 
 add_action(
 	'plugins_loaded',

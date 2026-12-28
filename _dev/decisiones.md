@@ -245,3 +245,15 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Pago:** módulo `split-pay`. Solo rellena importes con `updateScreen` de Webkul; el pedido lo crea Webkul como siempre. Además fija `other_payments`: sin eso, cobrando desde la pestaña de efectivo el pedido iría sin método. El resto se calcula en una sola función (`restCents`), donde se sumará la propina.
 - **Tras actualizar Webkul:** repasar `wkwcpos_before_payment_keypad`, `updateScreen`, `state.cart_total`/`cashEntry`/`other_payments` y `apif_script.logged_in.payment_option`.
 - **Estado:** probado en staging (dev 2.1.0.4) con conexión; sin publicar.
+
+## D-040 — Cierre de caja propio, guardado y que no cambia
+- **Decisión del usuario (2026-12-28):** cierre con apertura y cierre, ventas por hora, horas de cada cajero y desglose por IVA y por tipo de producto. Diseño en `03-arquitectura/bridge-cierre-de-caja.md` del proyecto.
+- **Guardado:** módulo `closing`, tabla `{prefix}vfwoo_pos_closings` con el resumen en JSON y un cierre por cajón (clave única). Se escribe una vez y no se actualiza nunca. La tabla se crea en `init` cuando cambia la versión guardada, sin reactivar. `uninstall.php` no la borra: es un documento de la tienda.
+- **Importes:** en céntimos. El dinero sale de los movimientos del cajón de Webkul y el desglose, de las líneas del pedido. No se usa `cash_pay` (lo entregado) ni el informe de Webkul (suma anulados). Lo que no cuadra se enseña como aviso o como «Sin datos»; nunca se reparte para taparlo.
+- **Cupones:** cuenta lo rebajado de verdad en las líneas; el importe que Webkul escribe en el cupón no coincide cuando hay IVA.
+- **Cuándo:** al cerrar en la caja y, para las cajas cerradas por otra vía, cada hora y al abrir «Cierres» (`catch_up`, espera 2 minutos): «sin recuento».
+- **Hora:** la de la caja también sin conexión (`_vfwoo_pos_sold_at`), en la zona horaria del sitio. El «día de la tienda» es la suma de los cierres de las cajas abiertas ese día.
+- **Preparado sin enseñar nada:** propina (`transaction_for = 'tip'`) y ofertas (meta de línea `_vfwoo_offer`).
+- **Límite de Webkul:** la ventana de cerrar calcula el efectivo esperado con lo que hay guardado en ese navegador; si faltan movimientos (otro dispositivo o navegador recién abierto) propone de menos. El cierre del bridge usa los del servidor.
+- **Tras actualizar Webkul:** repasar `create-drawer-perday`, `/drawer` con `closed`, las tablas del cajón y `wkwcpos_change_order_data_for_process`/`wkwcpos_modify_creating_pos_order`.
+- **Estado:** probado en staging (dev 2.1.0.5); sin publicar. Falta una impresora térmica real y VFWoo Invoices 1.3.0.

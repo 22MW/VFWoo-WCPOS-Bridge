@@ -219,6 +219,7 @@ En `assets/js/core.js` (`window.vfwooBridge.ui`) y su hoja de disposición `asse
 - **`ui.css`:** nota, interruptor sin caja, checkbox con `accent-color`, el detalle como columna (título fijo, cuerpo con scroll, botones fijos que bajan de línea si no caben), `.pos-customers` sin su altura y scroll dentro del panel, líneas finas entre secciones (`.vfwoo-section`), sin scroll horizontal (`minmax(0, …)`, paginación con `flex-wrap`).
 - **`modules/products.css`:** filas de buscador, filtros y barra masiva; anchos de las 7 columnas; foto de 40 px; fotos y botones de clasificación del panel.
 - **`modules/split-pay.css`:** márgenes y ancho del botón «Resto con…» (es `button.primary`: el `button` gris no se distingue del fondo en la columna de cobro).
+- **`modules/closing.css`:** solo disposición de «Cierres»: rejilla de las tablas, fila de acciones y puntero en las filas. La pantalla es un Informe (§6 bis) con `ui.report*`; `sections()` de `closing.js` da las mismas filas a la pantalla y a la impresión.
 - **`pos-bridge.css` (ventana «Cambiar factura»):** conserva CSS propio de botones: **pendiente de migrar**.
 
 ## 12. Estado
@@ -227,6 +228,7 @@ En `assets/js/core.js` (`window.vfwooBridge.ui`) y su hoja de disposición `asse
 |---|---|
 | **Productos** (`modules/products`) | Hecha: lista + detalle como Pedidos, formulario como «Editar cliente» |
 | **Marcas** (`pos-bridge.js`) | Hecha como **Informe**: filtros (periodo, fechas, marca), «Filtrar», tarjetas de totales y tabla |
+| **Cierres** (`modules/closing`) | Hecha como **Informe**: filtros, tarjetas, tablas en rejilla e impresión en 80 mm y A4 |
 | Ventana «Cambiar factura» (`.vfwoo-full-*`) | Pendiente de rehacer con §6 |
 | Aviso del catálogo (`.vfwoo-webkul-notice`) | Pendiente de revisar |
 

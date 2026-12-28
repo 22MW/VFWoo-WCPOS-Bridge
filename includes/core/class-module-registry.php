@@ -37,7 +37,8 @@ final class Module_Registry {
 	 *
 	 * Manifest keys: label, description, default (bool, on when the admin never chose), requires (callable returning
 	 * bool), requires_label (what it needs, for the admin), bootstrap (PHP file in the module folder), script (file in
-	 * assets/js/modules), style (file in assets/css/modules), config (callable returning the data the script reads).
+	 * assets/js/modules), style (file in assets/css/modules), config (callable returning the data the script reads),
+	 * on_enable (callable that runs when the admin switches it from off to on).
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -68,6 +69,7 @@ final class Module_Registry {
 					'script'         => '',
 					'style'          => '',
 					'config'         => null,
+					'on_enable'      => null,
 				),
 				$manifest,
 				array(
@@ -209,8 +211,12 @@ final class Module_Registry {
 			: array();
 
 		$choices = array();
-		foreach ( array_keys( self::all() ) as $id ) {
-			$choices[ $id ] = in_array( $id, $posted, true ) ? '1' : '0';
+		foreach ( self::all() as $id => $module ) {
+			$on             = in_array( $id, $posted, true );
+			$choices[ $id ] = $on ? '1' : '0';
+			if ( $on && ! self::is_switched_on( $id ) && is_callable( $module['on_enable'] ) ) {
+				call_user_func( $module['on_enable'] );
+			}
 		}
 		update_option( self::OPTION, $choices, false );
 

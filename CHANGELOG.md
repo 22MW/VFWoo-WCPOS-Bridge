@@ -4,7 +4,7 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.4).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.5).
 
 ### Añadido
 
@@ -15,6 +15,11 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.4).
 - **Lista de todas las cuentas de la caja** con su tienda, perfil y estado. Las de gestores solo las cambia un administrador, que también elige el perfil; las de administradores no se cambian aquí.
 - **Botones «+10» y «+100» en la cantidad de stock** (pestaña «Productos», producto y variación). Suman en el campo y no guardan hasta «Guardar». Si la cantidad solo se cambió con los botones, se suma al stock que haya en ese momento, así no se pierden las ventas hechas mientras tanto.
 - **Pago compartido en un toque** (módulo «Pago compartido», activado por defecto): el botón «Resto con [otro método]» del cobro pone en ese método lo que falta después del efectivo. Ver D-039.
+- **Cierre de caja** (módulo «Cierres de caja», activado por defecto): pantalla «Cierres» en la caja y ventana «Ver cierre» al cerrar. Cada cierre guarda apertura y cierre, primera y última venta, formas de pago, efectivo esperado, contado y diferencia, descuentos, cupones, recargos, anulaciones, devoluciones, IVA por tipo, tipos de producto y ventas por hora. Una vez guardado no cambia, aunque después se cambien pedidos, categorías o nombres. Ver D-040.
+- **«Día de la tienda»** para gestores y administradores: la suma de los cierres de un día, con las horas de cada cajero. El cajero solo ve sus cierres.
+- **Imprimir el cierre** en ticket de 80 mm o en A4.
+- **Cajas cerradas sin pasar por la caja** (baja de un cajero, cierre automático): el cierre se crea solo y sale como «sin recuento».
+- **Hora real de las ventas sin conexión:** se guarda la de la caja, y el cierre avisa de las que llegaron después.
 
 ### Cambiado
 
@@ -27,6 +32,9 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.4).
 
 ### Notas de actualización
 
+- **Cierres:** se guardan los de las cajas que se cierren desde que se actualiza; los anteriores no se crean. La tabla se crea sola, sin desactivar y activar el plugin.
+- **Cierres:** el ajuste de Webkul del cierre por transacciones es el recomendado; con el cierre por pedidos, el bridge avisa en el escritorio y no cambia nada.
+- **Al desinstalar el plugin, los cierres guardados no se borran:** son documentos de la tienda.
 - En cada caja, hacer una vez **Resync → Orders** con la sesión del cajero, para que la lista de pedidos guardada en el navegador se quede solo con los de su tienda.
 
 ## [2.1.0] - 2026-11-23
