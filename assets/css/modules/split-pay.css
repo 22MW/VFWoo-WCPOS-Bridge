@@ -1,0 +1,6 @@
+/* Layout only: the button has the POS "primary" look. Aligned with the boxes of the payment column. */
+.calculate-pay > button[name="vfwoo-split-rest"] {
+	display: block;
+	width: calc(100% - 20px);
+	margin: 10px 0 0 20px;
+}

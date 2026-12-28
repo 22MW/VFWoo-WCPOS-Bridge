@@ -57,6 +57,17 @@
 	min-width: 0;
 }
 
+/* The "+10 / +100" buttons under a number field: side by side, same width. */
+.vfwoo-steps {
+	display: flex;
+	gap: 10px;
+}
+
+.vfwoo-steps button {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
 /* A section of a form, separated by a thin line. */
 .vfwoo-section {
 	margin-top: 14px;

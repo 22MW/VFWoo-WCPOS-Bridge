@@ -4,7 +4,7 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.3).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.4).
 
 ### Añadido
 
@@ -13,6 +13,8 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.3).
 - **Alta, edición y baja de cajeros en la página del bridge**, sección «Cajeros», para gestores y administradores. El alta pide nombre, correo y contraseña; apellidos y teléfono son opcionales. La tienda se asigna sola si solo hay una activa. La contraseña no se envía por correo ni se guarda aparte. Ver D-038.
 - **Dar de baja no borra la cuenta:** cierra sus sesiones, impide entrar en la caja y conserva ventas y cierres. Se puede reactivar. Si tiene la caja abierta, avisa y, al confirmar, la cierra sin recuento.
 - **Lista de todas las cuentas de la caja** con su tienda, perfil y estado. Las de gestores solo las cambia un administrador, que también elige el perfil; las de administradores no se cambian aquí.
+- **Botones «+10» y «+100» en la cantidad de stock** (pestaña «Productos», producto y variación). Suman en el campo y no guardan hasta «Guardar». Si la cantidad solo se cambió con los botones, se suma al stock que haya en ese momento, así no se pierden las ventas hechas mientras tanto.
+- **Pago compartido en un toque** (módulo «Pago compartido», activado por defecto): el botón «Resto con [otro método]» del cobro pone en ese método lo que falta después del efectivo. Ver D-039.
 
 ### Cambiado
 

@@ -32,7 +32,8 @@ habitual de impresión. El bridge no instala un catálogo paralelo de plantillas
 * Pantalla «Marcas» en el POS con las ventas por marca y producto.
 * Plantilla de ticket propia (opcional): logo, razón social, NIF, dirección, teléfono, email y pie salen de VFWoo, con número de factura, QR y datos del cliente en facturas. Logo al 50 % del ancho del ticket.
 * «Imprimir factura» en el detalle del pedido del POS (imprime el PDF de VFWoo sin salir del POS) y PDF adjunto al correo del botón «Send order email».
-* Pestaña «Productos» en el POS (módulo que se puede desactivar): lista con filtros y orden, interruptores «En la tienda» y «En la caja», acciones masivas, edición básica y alta rápida por código de barras, para cajeros con el modo de gestor de tienda; sustituye al acceso «Productos» de la cabecera.
+* Pestaña «Productos» en el POS (módulo que se puede desactivar): lista con filtros y orden, interruptores «En la tienda» y «En la caja», acciones masivas, edición básica y alta rápida por código de barras, para cajeros con el modo de gestor de tienda; sustituye al acceso «Productos» de la cabecera. Botones «+10» y «+100» para sumar stock.
+* Pago compartido (módulo): en el cobro, un botón pone en el otro método de pago lo que falta después del efectivo.
 * Venta sin conexión con inventario centralizado: con un solo stock (el de WooCommerce) la caja cobra sin conexión con el stock que tiene guardado y el pedido se sincroniza después; con conexión se mantiene la comprobación de Webkul.
 * Accesos en la cabecera del POS a Productos, Informes, Análisis y la tienda online, con un cuadro explicativo al pasar el ratón; botón «POS-CAJA» en la barra de administrador.
 * Perfiles de cajero, gestor y administrador según los roles de WordPress: cada uno ve y hace en la caja lo que le corresponde.

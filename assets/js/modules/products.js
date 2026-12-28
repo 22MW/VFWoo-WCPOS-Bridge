@@ -642,6 +642,17 @@
 				} );
 			}
 
+			// While the quantity only changes with these buttons, what was added is sent too: the server adds it to the
+			// stock of that moment, so sales made meanwhile are not lost. Typed by hand, the quantity is absolute.
+			var added = 0;
+			var typed = false;
+			inputs.stockQty.addEventListener( 'input', function () {
+				typed = true;
+			} );
+			qty.insertBefore( ui.stepButtons( inputs.stockQty, [ 10, 100 ], function ( step ) {
+				added += step;
+			} ), qty.lastChild );
+
 			return {
 				element: wrap,
 				collect: function () {
@@ -649,6 +660,10 @@
 					Object.keys( inputs ).forEach( function ( key ) {
 						out[ key ] = key === 'manageStock' ? inputs[ key ].checked : inputs[ key ].value;
 					} );
+					// A product that starts managing stock now has nothing to add to.
+					if ( added && ! typed && data.manageStock && data.stockQty !== '' && inputs.manageStock.checked ) {
+						out.stockDelta = added;
+					}
 					[ 'regularPrice', 'salePrice', 'saleFrom', 'saleTo' ].forEach( function ( key ) {
 						if ( ! showPrices ) {
 							out[ key ] = data[ key ];

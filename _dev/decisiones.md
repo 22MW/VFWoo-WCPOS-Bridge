@@ -238,3 +238,10 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Límite conocido:** la pantalla de acceso de Webkul no enseña ningún error, tampoco con la contraseña mal; el cajero de baja solo ve que no entra.
 - **Tras actualizar Webkul:** repasar `wkwcpos_allow_user_roles_to_acess_pos_api`, `_wkwcpos_last_logged_in_token`, `close_open_drawer()` y la tabla `woocommerce_pos_outlet_map`.
 - **Estado:** probado en staging (dev 2.1.0.3); sin publicar.
+
+## D-039 — Stock +10/+100 y «Resto con [método]»
+- **Decisión del usuario (2026-12-28):** sumar stock con botones de +10 y +100 y facilitar el pago compartido (efectivo más otro).
+- **Stock:** si la cantidad solo se cambió con los botones se envía `stockDelta` y el servidor usa `wc_update_product_stock( …, 'increase' )` después de guardar el resto. Escrita a mano, o si el producto estrena «gestionar stock», cantidad absoluta.
+- **Pago:** módulo `split-pay`. Solo rellena importes con `updateScreen` de Webkul; el pedido lo crea Webkul como siempre. Además fija `other_payments`: sin eso, cobrando desde la pestaña de efectivo el pedido iría sin método. El resto se calcula en una sola función (`restCents`), donde se sumará la propina.
+- **Tras actualizar Webkul:** repasar `wkwcpos_before_payment_keypad`, `updateScreen`, `state.cart_total`/`cashEntry`/`other_payments` y `apif_script.logged_in.payment_option`.
+- **Estado:** probado en staging (dev 2.1.0.4) con conexión; sin publicar.

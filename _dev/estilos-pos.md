@@ -205,6 +205,7 @@ En `assets/js/core.js` (`window.vfwooBridge.ui`) y su hoja de disposición `asse
 | `ui.reportCards([[título, valor], …])` / `ui.reportTable(título, cabeceras)` | Tarjetas de totales y tabla de informe (`reportTable` devuelve `{ element, body }`; las filas son `tr > td`) |
 | `ui.pager(contenedor, datos, textos, alIr)` | Paginación (§5) con primera y última |
 | `ui.loader(texto)` | Preloader (§8), `show`/`hide` anidables |
+| `ui.stepButtons(input, [10, 100], alSumar)` | Botones «+10», «+100» bajo un campo numérico (`button` del POS). Vacío cuenta como 0; no guardan |
 | `ui.switchField({...})` | Interruptor (§7) |
 | `ui.formShell()` | Formulario de «Editar cliente»: `div.pos-customers > div.pos-customer > form` |
 | `ui.field(texto, control)` / `ui.pair()` / `ui.heading(texto)` | Campo (`div > label + control + span.error`), pares de columnas (`div.address-group`) y título de sección (`h3.address-fields`) |
@@ -217,6 +218,7 @@ En `assets/js/core.js` (`window.vfwooBridge.ui`) y su hoja de disposición `asse
 
 - **`ui.css`:** nota, interruptor sin caja, checkbox con `accent-color`, el detalle como columna (título fijo, cuerpo con scroll, botones fijos que bajan de línea si no caben), `.pos-customers` sin su altura y scroll dentro del panel, líneas finas entre secciones (`.vfwoo-section`), sin scroll horizontal (`minmax(0, …)`, paginación con `flex-wrap`).
 - **`modules/products.css`:** filas de buscador, filtros y barra masiva; anchos de las 7 columnas; foto de 40 px; fotos y botones de clasificación del panel.
+- **`modules/split-pay.css`:** márgenes y ancho del botón «Resto con…» (es `button.primary`: el `button` gris no se distingue del fondo en la columna de cobro).
 - **`pos-bridge.css` (ventana «Cambiar factura»):** conserva CSS propio de botones: **pendiente de migrar**.
 
 ## 12. Estado

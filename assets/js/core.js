@@ -191,6 +191,25 @@
 		return wrap;
 	};
 
+	// Buttons that add a fixed amount to a number field ("+10", "+100"). Empty counts as 0. They only change the
+	// field: saving is the screen's job. onStep( step ) tells the screen what was added. Create after disabling.
+	ui.stepButtons = function ( input, steps, onStep ) {
+		var wrap = node( 'div', 'vfwoo-steps' );
+		steps.forEach( function ( step ) {
+			var button = node( 'button', '', '+' + step );
+			button.type = 'button';
+			button.disabled = input.disabled;
+			button.addEventListener( 'click', function () {
+				input.value = ( Number( input.value ) || 0 ) + step;
+				if ( onStep ) {
+					onStep( step );
+				}
+			} );
+			wrap.appendChild( button );
+		} );
+		return wrap;
+	};
+
 	// An on/off option: its text and the POS switch (the checkbox is the one given, so callers read .checked).
 	ui.checkField = function ( text, box ) {
 		var wrap = node( 'div', 'vfwoo-toggle' );

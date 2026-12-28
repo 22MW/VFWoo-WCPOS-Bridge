@@ -759,9 +759,13 @@ final class Products_Module {
 	 * @param bool        $prices  Whether this item has its own price (not a variable parent).
 	 * @param bool        $stock   Whether stock can be edited.
 	 *
+	 * @return int Units to add to the stock once the product is saved (see add_stock()), 0 if none.
+	 *
 	 * @throws \Exception With a message for the user.
 	 */
-	private function apply_fields( \WC_Product $product, array $input, bool $prices, bool $stock ): void {
+	private function apply_fields( \WC_Product $product, array $input, bool $prices, bool $stock ): int {
+		$add = 0;
+
 		if ( $prices ) {
 			$regular = $this->price( $input['regularPrice'] ?? '' );
 			$sale    = $this->price( $input['salePrice'] ?? '' );
@@ -799,9 +803,14 @@ final class Products_Module {
 		}
 
 		if ( $stock ) {
-			$manage = ! empty( $input['manageStock'] );
+			$manage  = ! empty( $input['manageStock'] );
+			$managed = true === $product->get_manage_stock( 'edit' );
+			$delta   = absint( $input['stockDelta'] ?? 0 );
 			$product->set_manage_stock( $manage );
-			if ( $manage ) {
+			if ( $manage && $managed && $delta ) {
+				// Added with the +10/+100 buttons: the quantity is not written, so sales made meanwhile are kept.
+				$add = $delta;
+			} elseif ( $manage ) {
 				$quantity = $input['stockQty'] ?? '';
 				if ( '' === $quantity || ! is_numeric( $quantity ) ) {
 					throw new \Exception( esc_html__( 'La cantidad de stock no es válida.', 'vfwoo-webkul-pos-bridge' ) );
@@ -813,6 +822,19 @@ final class Products_Module {
 					$product->set_stock_status( $status );
 				}
 			}
+		}
+
+		return $add;
+	}
+
+	/**
+	 * Adds units to the stock as it is now, with WooCommerce's atomic update.
+	 *
+	 * @param array<int,int> $additions Product or variation id => units.
+	 */
+	private function add_stock( array $additions ): void {
+		foreach ( array_filter( $additions ) as $product_id => $units ) {
+			wc_update_product_stock( $product_id, $units, 'increase' );
 		}
 	}
 
@@ -889,7 +911,8 @@ final class Products_Module {
 				$product->set_status( $status );
 			}
 
-			$this->apply_fields( $product, $input, ! $product->is_type( 'variable' ), $stock );
+			$additions        = array();
+			$additions[ $id ] = $this->apply_fields( $product, $input, ! $product->is_type( 'variable' ), $stock );
 
 			// Classification: only ids of terms that already exist in that taxonomy, and only where the user may assign.
 			$term_changes = array();
@@ -924,7 +947,7 @@ final class Products_Module {
 					if ( ! $variation instanceof \WC_Product_Variation ) {
 						throw new \Exception( esc_html__( 'Una variación no es válida.', 'vfwoo-webkul-pos-bridge' ) );
 					}
-					$this->apply_fields( $variation, $posted, true, $stock );
+					$additions[ $variation_id ] = $this->apply_fields( $variation, $posted, true, $stock );
 					$changes[] = $variation;
 				}
 			}
@@ -937,6 +960,7 @@ final class Products_Module {
 				$variation->save();
 			}
 			$product->save();
+			$this->add_stock( $additions );
 			if ( $changes ) {
 				\WC_Product_Variable::sync( $id );
 			}
