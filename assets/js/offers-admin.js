@@ -60,7 +60,12 @@
 			input.focus();
 		}
 
-		function show( found ) {
+		// A line that only informs.
+		function tell( text ) {
+			list.appendChild( document.createElement( 'li' ) ).textContent = text;
+		}
+
+		function show( found, more ) {
 			list.textContent = '';
 			found = found.filter( function ( row ) {
 				return ! hidden( row.id );
@@ -75,7 +80,10 @@
 				list.appendChild( item );
 			} );
 			if ( ! found.length ) {
-				list.appendChild( document.createElement( 'li' ) ).textContent = picker.dataset.none;
+				tell( picker.dataset.none );
+			}
+			if ( more ) {
+				tell( picker.dataset.more );
 			}
 			list.hidden = false;
 		}
@@ -91,7 +99,7 @@
 				window.vfKit.ajax( picker.dataset.action, { field: field, term: term }, { nonce: picker.dataset.nonce } ).then( function ( data ) {
 					// Only the last search counts.
 					if ( turn === asked ) {
-						show( data.found );
+						show( data.found, data.more );
 					}
 				}, function () {} );
 			}, 300 );
@@ -126,7 +134,7 @@
 			} else if ( ( 'ArrowDown' === event.key || 'ArrowUp' === event.key ) && ! list.hidden ) {
 				event.preventDefault();
 				var next = 'ArrowDown' === event.key
-					? ( item ? item.nextElementSibling : list.querySelector( 'li[tabindex]' ) )
+					? ( item ? list.querySelector( 'li:focus + li[tabindex]' ) : list.querySelector( 'li[tabindex]' ) )
 					: ( item ? item.previousElementSibling || input : null );
 				if ( next ) {
 					next.focus();

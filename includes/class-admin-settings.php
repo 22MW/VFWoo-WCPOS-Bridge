@@ -213,7 +213,7 @@ final class Admin_Settings {
 				'name'    => 'vfwoo_filter_taxonomies',
 				'options' => $options,
 				'value'   => Catalog_Integration::selected_taxonomies(),
-				'hint'    => __( 'Por qué puede filtrar el cajero los productos.', 'vfwoo-webkul-pos-bridge' ),
+				'hint'    => __( 'Qué filtros ve el cajero.', 'vfwoo-webkul-pos-bridge' ),
 			)
 		);
 		\VF_Admin_Kit::row_end();

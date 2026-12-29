@@ -296,6 +296,7 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Ganchos para los módulos:** `vfwoo_webkul_bridge_offers` (la sección Ofertas) y `vfwoo_webkul_bridge_status` (avisos en Estado). Sustituyen a `vfwoo_webkul_bridge_page`.
 - **Tras actualizar Webkul:** repasar el menú `pos-system`, `wkwcpos_modify_settings_tabs` y la página `wc-pos-settings`.
 - **Cajeros y Ofertas:** la lista y el formulario van en vistas separadas (`vfwoo_new`, `vfwoo_edit`, `vfwoo_offer`). Guardar, dar de baja y borrar, con envío normal: son cuentas y ya estaba probado. Encender una oferta y buscar, sin recargar.
+- **Un envío por formulario** (`assets/js/admin-forms.js`): en los de envío normal, el segundo clic no se manda. Un doble clic mandaba dos, y el servidor hacía los dos aunque el navegador dejara el primero. En Ofertas, además, se guarda de una en una (`GET_LOCK`) y no se crea otra con todo igual.
 - **Contraseña de un cajero:** no usa `password()` del kit, que fija `autocomplete="off"`; hace falta `new-password` para que el navegador no ponga la de quien edita.
 - **Buscador de Ofertas** (`assets/js/offers-admin.js`): el kit pinta `picker()` y el script mueve etiquetas y campos ocultos a la vez. Lo que se envía son los campos ocultos (`products[]`, `categories[]`); sin JavaScript, lo ya elegido se conserva.
-- **Estado:** las cinco secciones con el kit (dev 2.1.0.8 a 2.1.0.10), probadas en staging con administrador y gestor; sin publicar. Falta repasar el aspecto de día, de noche y a 390 px.
+- **Estado:** las cinco secciones con el kit (dev 2.1.0.8 a 2.1.0.11), probadas en staging con administrador y gestor, de día, de noche y a 390 px; sin publicar. Falta lo del kit: ayudas «?» que se salen a 390 px.

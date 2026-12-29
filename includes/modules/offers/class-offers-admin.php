@@ -57,6 +57,10 @@ final class Offers_Admin {
 			'priority'   => min( 999, max( 1, absint( $text( 'priority' ) ) ) ),
 		);
 
+		// One save at a time, so that the check below sees the offer of the first send. It is freed at the end of the request.
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT GET_LOCK( %s, 5 )', 'vfwoo_offers_' . md5( DB_NAME . $wpdb->prefix ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
 		$items = Offers_Store::current()['items'];
 		$place = $offer['id'] ? array_search( $offer['id'], array_map( 'intval', array_column( $items, 'id' ) ), true ) : count( $items );
 		if ( false === $place ) {
@@ -68,6 +72,12 @@ final class Offers_Admin {
 			self::leave( $error, $offer['id'] ? array( 'vfwoo_offer' => $offer['id'] ) : array() );
 		}
 		if ( ! $offer['id'] ) {
+			// Sent twice: it is already there. Two offers with everything the same are never of use.
+			foreach ( $items as $item ) {
+				if ( array( 'id' => 0 ) + $item === array( 'id' => 0 ) + $offer ) {
+					self::leave( 'saved' );
+				}
+			}
 			// Never an id that was used before: orders keep it.
 			$offer['id'] = (int) get_option( 'vfwoo_webkul_offers_last_id', 0 ) + 1;
 			update_option( 'vfwoo_webkul_offers_last_id', $offer['id'], false );
@@ -123,7 +133,7 @@ final class Offers_Admin {
 	}
 
 	/**
-	 * Products or categories whose name (or SKU) has what is being typed. Only id and name.
+	 * Products or categories whose name (or SKU) has what is being typed: only id and name, and whether there are more.
 	 */
 	public function search(): void {
 		Admin::check_ajax( self::SEARCH, 'manage_woocommerce' );
@@ -139,23 +149,29 @@ final class Offers_Admin {
 					'taxonomy'   => 'product_cat',
 					'hide_empty' => false,
 					'search'     => $term,
-					'number'     => self::FOUND,
+					'number'     => self::FOUND + 1,
 					'fields'     => 'ids',
 				)
 			);
 		} else {
-			$ids = '' === $term ? array() : \WC_Data_Store::load( 'product' )->search_products( $term, '', false, false, self::FOUND );
+			$ids = '' === $term ? array() : \WC_Data_Store::load( 'product' )->search_products( $term, '', false, false, self::FOUND + 1 );
 		}
-		foreach ( is_array( $ids ) ? array_filter( array_map( 'intval', $ids ) ) : array() as $id ) {
+		$ids = is_array( $ids ) ? array_filter( array_map( 'intval', $ids ) ) : array();
+		foreach ( array_slice( $ids, 0, self::FOUND ) as $id ) {
 			$name = $categories ? self::category_name( $id ) : self::product_name( $id );
-			if ( '' !== $name && count( $found ) < self::FOUND ) {
+			if ( '' !== $name ) {
 				$found[] = array(
 					'id'   => $id,
 					'name' => $name,
 				);
 			}
 		}
-		wp_send_json_success( array( 'found' => $found ) );
+		wp_send_json_success(
+			array(
+				'found' => $found,
+				'more'  => count( $ids ) > self::FOUND,
+			)
+		);
 	}
 
 	/**
@@ -263,10 +279,6 @@ final class Offers_Admin {
 			'variant' => 'primary',
 			'url'     => self::url( array( 'vfwoo_new' => 1 ) ),
 		);
-		\VF_Admin_Kit::hint(
-			__( 'La caja las aplica sola. En la tienda web no valen.', 'vfwoo-webkul-pos-bridge' ),
-			array( 'help' => __( 'Son del tipo «lleva 3 y paga 2» y salen gratis las unidades más baratas. No cuentan los productos por peso, los productos libres ni los que tienen el precio cambiado a mano.', 'vfwoo-webkul-pos-bridge' ) )
-		);
 		if ( ! $items ) {
 			\VF_Admin_Kit::empty_state( __( 'Todavía no hay ofertas', 'vfwoo-webkul-pos-bridge' ), __( 'Crea la primera, por ejemplo un 3x2 en una categoría.', 'vfwoo-webkul-pos-bridge' ), $new );
 			return;
@@ -282,10 +294,7 @@ final class Offers_Admin {
 			}
 		);
 		$columns = array(
-			'name'    => array(
-				'label' => __( 'Oferta', 'vfwoo-webkul-pos-bridge' ),
-				'grow'  => true,
-			),
+			'name'    => __( 'Oferta', 'vfwoo-webkul-pos-bridge' ),
 			'scope'   => __( 'Vale para', 'vfwoo-webkul-pos-bridge' ),
 			'dates'   => __( 'Fechas', 'vfwoo-webkul-pos-bridge' ),
 			'status'  => __( 'Estado', 'vfwoo-webkul-pos-bridge' ),
@@ -493,6 +502,7 @@ final class Offers_Admin {
 		if ( isset( $error['scope'] ) ) {
 			\VF_Admin_Kit::hint( $error['scope'], array( 'error' => true ) );
 		}
+		\VF_Admin_Kit::stack_start( '', __( 'Cómo se cuentan', 'vfwoo-webkul-pos-bridge' ) );
 		\VF_Admin_Kit::options(
 			array(
 				'name'    => 'mode',
@@ -509,6 +519,7 @@ final class Offers_Admin {
 				),
 			)
 		);
+		\VF_Admin_Kit::stack_end();
 		\VF_Admin_Kit::card_end();
 
 		\VF_Admin_Kit::card_start( __( 'Fechas', 'vfwoo-webkul-pos-bridge' ), __( 'Opcional. Vacías, vale siempre.', 'vfwoo-webkul-pos-bridge' ) );
@@ -579,6 +590,7 @@ final class Offers_Admin {
 					'data-action' => self::SEARCH,
 					'data-nonce'  => wp_create_nonce( self::SEARCH ),
 					'data-none'   => __( 'No hay resultados', 'vfwoo-webkul-pos-bridge' ),
+					'data-more'   => __( 'Escribe para ver más', 'vfwoo-webkul-pos-bridge' ),
 				),
 			)
 		);

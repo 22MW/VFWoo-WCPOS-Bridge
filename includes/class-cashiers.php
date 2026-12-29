@@ -256,10 +256,6 @@ final class Cashiers {
 			'url'     => self::url( array( 'vfwoo_new' => 1 ) ),
 		);
 
-		\VF_Admin_Kit::hint(
-			__( 'Las cuentas que entran en la caja.', 'vfwoo-webkul-pos-bridge' ),
-			array( 'help' => __( 'Un cajero vende, cobra, anula y devuelve en su tienda, y no entra en el escritorio de WordPress. Un gestor, además, ve los informes, lleva productos, stock y clientes, y da de alta a los cajeros.', 'vfwoo-webkul-pos-bridge' ) )
-		);
 		if ( ! $can_create ) {
 			\VF_Admin_Kit::note( esc_html__( 'La caja no tiene ninguna tienda activa. Hace falta una para dar de alta a un cajero.', 'vfwoo-webkul-pos-bridge' ), 'warning' );
 		}

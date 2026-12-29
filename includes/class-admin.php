@@ -63,7 +63,9 @@ final class Admin {
 	/**
 	 * Sections of the page, in order. Without WooCommerce or Webkul there is only Estado.
 	 *
-	 * @return array<string,array{label:string,cap:string,render:callable}>
+	 * `panel` is optional: `intro` and `help` of the kit's panel.
+	 *
+	 * @return array<string,array{label:string,cap:string,render:callable,panel?:array<string,string>}>
 	 */
 	private static function sections(): array {
 		$sections = array();
@@ -72,6 +74,10 @@ final class Admin {
 				'label'  => __( 'Cajeros', 'vfwoo-webkul-pos-bridge' ),
 				'cap'    => 'manage_woocommerce',
 				'render' => array( Cashiers::class, 'render' ),
+				'panel'  => array(
+					'intro' => __( 'Las cuentas que entran en la caja.', 'vfwoo-webkul-pos-bridge' ),
+					'help'  => __( 'Un cajero vende, cobra, anula y devuelve en su tienda, y no entra en el escritorio de WordPress. Un gestor, además, ve los informes, lleva productos, stock y clientes, y da de alta a los cajeros.', 'vfwoo-webkul-pos-bridge' ),
+				),
 			);
 			// Only when its module is active.
 			if ( has_action( 'vfwoo_webkul_bridge_offers' ) ) {
@@ -84,6 +90,10 @@ final class Admin {
 						 */
 						do_action( 'vfwoo_webkul_bridge_offers' );
 					},
+					'panel'  => array(
+						'intro' => __( 'La caja las aplica sola. En la tienda web no valen.', 'vfwoo-webkul-pos-bridge' ),
+						'help'  => __( 'Son del tipo «lleva 3 y paga 2» y salen gratis las unidades más baratas. No cuentan los productos por peso, los productos libres ni los que tienen el precio cambiado a mano.', 'vfwoo-webkul-pos-bridge' ),
+					),
 				);
 			}
 			$sections['funciones'] = array(
@@ -225,7 +235,8 @@ final class Admin {
 				'nav'       => $nav,
 			)
 		);
-		\VF_Admin_Kit::panel_start( $sections[ $current ]['label'] );
+		wp_enqueue_script( 'vfwoo-webkul-admin-forms', VFWOO_WEBKUL_URL . 'assets/js/admin-forms.js', array(), VFWOO_WEBKUL_VERSION, true );
+		\VF_Admin_Kit::panel_start( $sections[ $current ]['label'], $sections[ $current ]['panel'] ?? array() );
 		call_user_func( $sections[ $current ]['render'] );
 		\VF_Admin_Kit::panel_end();
 		\VF_Admin_Kit::page_end();
