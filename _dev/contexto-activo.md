@@ -4,7 +4,7 @@
 
 ## Plugin objetivo
 
-`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.8`, Woo Point of Sale **7.4.1** de Webkul)
+`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.9`, Woo Point of Sale **7.4.1** de Webkul)
 
 ## Instrucciones vigentes
 
@@ -17,7 +17,8 @@
 
 ## Hecho (2026-12-29)
 
-- **Dev 2.1.0.8, sin publicar: admin por secciones con el 22MW Admin Kit 2.6.1** (D-043; `class-admin.php`, `class-admin-status.php`, `22mw-admin-kit/`). Funciones y Ajustes, solo para administradores. Probada en staging con administrador y gestor. **Siguiente:** pasar al kit el contenido de Ajustes y Funciones (con el arreglo de no guardar como «no» lo apagado por falta de requisito) y después Cajeros y Ofertas.
+- **Dev 2.1.0.8, sin publicar: admin por secciones con el 22MW Admin Kit 2.6.1** (D-043; `class-admin.php`, `class-admin-status.php`, `22mw-admin-kit/`). Funciones y Ajustes, solo para administradores. Probada en staging con administrador y gestor.
+- **Dev 2.1.0.9, sin publicar: Ajustes y Funciones con el kit**, guardados sin recargar (D-043; `class-admin-settings.php`, `class-module-registry.php`). Lo apagado por falta de requisito conserva lo elegido. Probada en staging. **Siguiente:** Cajeros y Ofertas.
 - **Avisar antes de publicar:** un gestor que hoy cambia ajustes o módulos deja de poder.
 - El ZIP crece unos 210 KB por el kit (estimado, sin generar el ZIP).
 

@@ -9,7 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'label'       => __( 'Ofertas', 'vfwoo-webkul-pos-bridge' ),
-	'description' => __( 'Ofertas del tipo «lleva 3 y paga 2» que la caja aplica sola. Se crean en el apartado «Ofertas» de esta página. Solo valen en la caja: la tienda web no cambia. Sin ofertas activas no hace nada.', 'vfwoo-webkul-pos-bridge' ),
+	'description' => __( 'La caja aplica sola ofertas como «lleva 3 y paga 2».', 'vfwoo-webkul-pos-bridge' ),
+	'help'        => __( 'Se crean en la sección «Ofertas». Solo valen en la caja: la tienda web no cambia. Sin ofertas activas no hace nada.', 'vfwoo-webkul-pos-bridge' ),
 	'default'     => true,
 	'bootstrap'   => 'class-offers-module.php',
 	'script'      => 'offers.js',

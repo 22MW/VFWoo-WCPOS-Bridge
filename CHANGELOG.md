@@ -4,7 +4,7 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.8).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.9).
 
 ### Añadido
 
@@ -28,6 +28,8 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.8).
 
 - **La página del bridge pasa a tener secciones:** Cajeros (la primera), Ofertas, Funciones, Ajustes y Estado, con el 22MW Admin Kit 2.6.1 y modo día o noche. La entrada del menú está ahora en **Punto de venta › VFWoo Bridge**; en WooCommerce solo sale si ese menú no existe. La pestaña «VFWoo Bridge» de los ajustes de Webkul lleva a la página. Las opciones guardadas no cambian. Ver D-043.
 - **Funciones y Ajustes, solo para administradores,** al verlos y al guardarlos. El gestor sigue con Cajeros, Ofertas y Estado.
+- **Ajustes en un solo formulario** que se guarda sin recargar la página: ticket y correo, catálogo y, plegados, pantalla de acceso, demostración y avanzado. Textos más cortos, con el detalle en la ayuda «?».
+- **Funciones con interruptores**, también sin recargar la página.
 - **Estado** en una sola tabla, con el aviso del tipo de cierre de caja y el botón «Recargar catálogo en las cajas», que ya no recarga la página.
 - **Refuerzo de permisos por perfil** en el servidor y en la caja. El cajero ve los pedidos de su tienda y sus propios cajones y cierres; ya no tiene los informes de la tienda, «Marcas» (la pantalla de ventas; la categoría de la pantalla de inicio sigue), los ajustes de la tienda, borrar clientes ni el escritorio de WordPress. Desde la caja solo se editan o borran cuentas que sean únicamente de cliente. En la pantalla de usuarios de Webkul solo un administrador crea o cambia cuentas; el gestor pasa a la sección «Cajeros» del bridge.
 - **Una cuenta que solo es de cajero y está desactivada en Webkul ya no puede entrar** ni usar la caja.
@@ -38,7 +40,8 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.8).
 
 ### Corregido
 
-- **Ajustes:** cada guardado vuelve a su sección. El aviso de recargar el catálogo solo sale al guardar los filtros, no al guardar otra cosa.
+- **Ajustes:** el aviso de recargar el catálogo solo sale, y su versión solo sube, si los filtros cambian de verdad.
+- **Lo que está apagado porque falta un plugin conserva lo que se había elegido:** antes, al guardar se perdía.
 - **Página del bridge sin WooCommerce o sin Webkul:** enseña solo Estado, con lo que falta.
 - **Cierres:** en un turno que pasa de medianoche, las ventas por hora salen en su orden real (23 h antes que 00 h).
 - **Ticket sin conexión con variables `${vfwoo_*}`** en una plantilla que no es la del bridge: las que aún no tienen dato quedan vacías en vez de impedir la impresión.

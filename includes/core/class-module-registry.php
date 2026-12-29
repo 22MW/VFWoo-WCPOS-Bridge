@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 final class Module_Registry {
 	public const OPTION      = 'vfwoo_webkul_modules';
 	public const CORE_HANDLE = 'vfwoo-webkul-pos-bridge-core';
+	private const SAVE       = 'vfwoo_webkul_save_modules';
 
 	/**
 	 * Manifests found on disk, by module id.
@@ -29,15 +30,16 @@ final class Module_Registry {
 		// After POS_Script (10), which registers the core script every module script depends on.
 		add_action( 'wkwcpos_enqueue_pos_scripts', array( __CLASS__, 'enqueue' ), 20 );
 		add_filter( 'wkwcpos_add_custom_css', array( __CLASS__, 'allow_styles' ) );
-		add_action( 'admin_post_vfwoo_webkul_save_modules', array( __CLASS__, 'save' ) );
+		add_action( 'wp_ajax_' . self::SAVE, array( __CLASS__, 'save' ) );
 	}
 
 	/**
 	 * Every module found, active or not.
 	 *
-	 * Manifest keys: label, description, default (bool, on when the admin never chose), requires (callable returning
-	 * bool), requires_label (what it needs, for the admin), bootstrap (PHP file in the module folder), script (file in
-	 * assets/js/modules), style (file in assets/css/modules), config (callable returning the data the script reads),
+	 * Manifest keys: label, description (one short sentence), help (the rest, behind the "?"), default (bool, on when
+	 * the admin never chose), requires (callable returning bool), requires_label (what it needs, for the admin),
+	 * bootstrap (PHP file in the module folder), script (file in assets/js/modules), style (file in
+	 * assets/css/modules), config (callable returning the data the script reads),
 	 * on_enable (callable that runs when the admin switches it from off to on).
 	 *
 	 * @return array<string,array<string,mixed>>
@@ -62,6 +64,7 @@ final class Module_Registry {
 				array(
 					'label'          => $id,
 					'description'    => '',
+					'help'           => '',
 					'default'        => false,
 					'requires'       => null,
 					'requires_label' => '',
@@ -198,18 +201,26 @@ final class Module_Registry {
 	}
 
 	/**
-	 * Saves the admin's choices. Only known modules are stored.
+	 * Saves the admin's choices, without reloading. Only known modules are stored. A module that does not come in the
+	 * request, or that lacks what it needs, keeps the choice it had (none, if nobody ever chose).
 	 */
 	public static function save(): void {
-		Admin::check_settings_request( 'vfwoo_webkul_save_modules' );
+		Admin::check_ajax( self::SAVE );
 
-		$posted = isset( $_POST['vfwoo_modules'] ) && is_array( $_POST['vfwoo_modules'] )
-			? array_map( 'sanitize_key', wp_unslash( $_POST['vfwoo_modules'] ) )
+		$posted = isset( $_POST['vfwoo_modules'] ) && is_array( $_POST['vfwoo_modules'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
+			? array_map( 'sanitize_key', wp_unslash( $_POST['vfwoo_modules'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
 			: array();
 
 		$choices = array();
+		foreach ( self::choices() as $id => $on ) {
+			$choices[ $id ] = $on ? '1' : '0';
+		}
+		$choices = array_intersect_key( $choices, self::all() );
 		foreach ( self::all() as $id => $module ) {
-			$on             = in_array( $id, $posted, true );
+			if ( ! isset( $posted[ $id ] ) || ! self::requirements_met( $id ) ) {
+				continue;
+			}
+			$on             = '1' === $posted[ $id ];
 			$choices[ $id ] = $on ? '1' : '0';
 			if ( $on && ! self::is_switched_on( $id ) && is_callable( $module['on_enable'] ) ) {
 				call_user_func( $module['on_enable'] );
@@ -217,47 +228,45 @@ final class Module_Registry {
 		}
 		update_option( self::OPTION, $choices, false );
 
-		Admin::leave( 'funciones', array( 'vfwoo_modules_saved' => '1' ) );
+		wp_send_json_success( array( 'message' => __( 'Guardado. Recarga la caja para ver los cambios.', 'vfwoo-webkul-pos-bridge' ) ) );
 	}
 
 	/**
-	 * The "Funciones" section of the bridge page. Prints nothing while there are no modules.
+	 * The "Funciones" section of the bridge page.
 	 */
 	public static function render_admin_section(): void {
-		$modules = self::all();
-		if ( empty( $modules ) ) {
-			return;
+		\VF_Admin_Kit::text( esc_html__( 'Enciende solo lo que uses. Lo apagado no sale en la caja.', 'vfwoo-webkul-pos-bridge' ) );
+		\VF_Admin_Kit::ajax_form_start( self::SAVE, self::SAVE );
+		\VF_Admin_Kit::card_start();
+		foreach ( self::all() as $id => $module ) {
+			$met   = self::requirements_met( $id );
+			$field = 'vfwoo_module_' . $id;
+			\VF_Admin_Kit::row_start(
+				$field,
+				(string) $module['label'],
+				array(
+					'help'     => (string) $module['help'],
+					'disabled' => ! $met,
+					/* translators: %s: what the module needs. */
+					'badge'    => $met ? '' : sprintf( __( 'Requiere %s', 'vfwoo-webkul-pos-bridge' ), (string) $module['requires_label'] ),
+				)
+			);
+			\VF_Admin_Kit::toggle(
+				array(
+					'id'       => $field,
+					'name'     => 'vfwoo_modules[' . $id . ']',
+					'value'    => '1',
+					'off'      => '0',
+					'checked'  => self::is_switched_on( $id ),
+					'disabled' => ! $met,
+					'hint'     => (string) $module['description'],
+				)
+			);
+			\VF_Admin_Kit::row_end();
 		}
-		?>
-		<?php if ( isset( $_GET['vfwoo_modules_saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
-			<div class="notice notice-success inline"><p><?php esc_html_e( 'Guardado. Recarga la caja para ver los cambios.', 'vfwoo-webkul-pos-bridge' ); ?></p></div>
-		<?php endif; ?>
-		<p><?php esc_html_e( 'Cada módulo es una función independiente del bridge. Desactivado, no carga nada en la caja ni en el servidor.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_modules" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_modules' ); ?>
-			<?php foreach ( $modules as $module ) : ?>
-				<?php $met = self::requirements_met( $module['id'] ); ?>
-				<p><label>
-					<input type="checkbox" name="vfwoo_modules[]" value="<?php echo esc_attr( $module['id'] ); ?>" <?php checked( self::is_switched_on( $module['id'] ) ); ?> <?php disabled( ! $met ); ?> />
-					<strong><?php echo esc_html( (string) $module['label'] ); ?></strong>
-				</label>
-				<?php if ( $module['description'] ) : ?>
-					<br /><span class="description"><?php echo esc_html( (string) $module['description'] ); ?></span>
-				<?php endif; ?>
-				<?php if ( ! $met ) : ?>
-					<br /><span class="description">
-						<?php
-						/* translators: %s: what the module needs. */
-						echo esc_html( sprintf( __( 'Desactivado: requiere %s', 'vfwoo-webkul-pos-bridge' ), (string) $module['requires_label'] ) );
-						?>
-					</span>
-				<?php endif; ?>
-				</p>
-			<?php endforeach; ?>
-			<?php submit_button( __( 'Guardar módulos', 'vfwoo-webkul-pos-bridge' ) ); ?>
-		</form>
-		<?php
+		\VF_Admin_Kit::card_end();
+		\VF_Admin_Kit::savebar( __( 'Hay cambios sin guardar.', 'vfwoo-webkul-pos-bridge' ), __( 'Guardar funciones', 'vfwoo-webkul-pos-bridge' ) );
+		\VF_Admin_Kit::ajax_form_end();
 	}
 
 	/**

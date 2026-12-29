@@ -25,6 +25,7 @@ final class Plugin {
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-invoice-variables.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-own-template.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/core/class-module-registry.php';
+		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin-settings.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin-status.php';
 		require_once VFWOO_WEBKUL_PATH . 'includes/class-admin.php';
 		new Admin();

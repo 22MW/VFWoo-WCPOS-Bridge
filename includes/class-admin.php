@@ -27,11 +27,7 @@ final class Admin {
 		add_action( 'admin_init', array( $this, 'leave_pos_settings_tab' ) );
 		// After the other plugins that carry the kit: its texts are shared and the last one wins.
 		add_action( 'admin_init', array( $this, 'setup_kit' ), 20 );
-		add_action( 'admin_post_vfwoo_webkul_save_filters', array( $this, 'save_filters' ) );
-		add_action( 'admin_post_vfwoo_webkul_save_login', array( $this, 'save_login' ) );
-		add_action( 'admin_post_vfwoo_webkul_save_notices', array( $this, 'save_notices' ) );
-		add_action( 'admin_post_vfwoo_webkul_save_template', array( $this, 'save_template' ) );
-		add_action( 'admin_post_vfwoo_webkul_save_email_pdf', array( $this, 'save_email_pdf' ) );
+		Admin_Settings::register_hooks();
 		Admin_Status::register_hooks();
 	}
 
@@ -52,30 +48,16 @@ final class Admin {
 	}
 
 	/**
-	 * Ends a save: goes back to the section it belongs to, never to the address the browser says it comes from.
+	 * Every call without reloading starts here: nonce and permission, or 403 and nothing changes.
 	 *
-	 * @param string              $section Section id.
-	 * @param array<string,mixed> $args    More query arguments.
+	 * @param string $action Action, which is also the name of its nonce.
+	 * @param string $cap    Permission it needs; Funciones and Ajustes use the default one.
 	 */
-	public static function leave( string $section, array $args = array() ): void {
-		wp_safe_redirect( self::url( $section, $args ) );
-		exit;
-	}
-
-	/**
-	 * Every save of Funciones and Ajustes starts here: permission and nonce, or 403 and nothing changes.
-	 *
-	 * @param string $nonce Nonce action.
-	 */
-	public static function check_settings_request( string $nonce ): void {
-		if ( ! current_user_can( self::SETTINGS_CAP ) || ! Requirements::are_met() ) {
-			self::forbid();
+	public static function check_ajax( string $action, string $cap = self::SETTINGS_CAP ): void {
+		check_ajax_referer( $action );
+		if ( ! current_user_can( $cap ) || ! Requirements::are_met() ) {
+			wp_send_json_error( array( 'message' => __( 'No tienes permisos para hacer esto.', 'vfwoo-webkul-pos-bridge' ) ), 403 );
 		}
-		check_admin_referer( $nonce );
-	}
-
-	private static function forbid(): void {
-		wp_die( esc_html__( 'No tienes permisos para hacer esto.', 'vfwoo-webkul-pos-bridge' ), '', array( 'response' => 403 ) );
 	}
 
 	/**
@@ -112,7 +94,7 @@ final class Admin {
 			$sections['ajustes']   = array(
 				'label'  => __( 'Ajustes', 'vfwoo-webkul-pos-bridge' ),
 				'cap'    => self::SETTINGS_CAP,
-				'render' => array( self::class, 'render_settings' ),
+				'render' => array( Admin_Settings::class, 'render' ),
 			);
 		}
 		$sections['estado'] = array(
@@ -148,7 +130,8 @@ final class Admin {
 	public function leave_pos_settings_tab(): void {
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only decides where to go.
 		if ( 'vfwoo-bridge' === $tab && self::is_page( 'wc-pos-settings' ) && current_user_can( 'manage_woocommerce' ) ) {
-			self::leave( (string) array_key_first( self::sections() ) );
+			wp_safe_redirect( self::url( (string) array_key_first( self::sections() ) ) );
+			exit;
 		}
 	}
 
@@ -174,7 +157,7 @@ final class Admin {
 	 */
 	public function check_section(): void {
 		if ( ! current_user_can( self::sections()[ self::current_section() ]['cap'] ) ) {
-			self::forbid();
+			wp_die( esc_html__( 'No tienes permisos para hacer esto.', 'vfwoo-webkul-pos-bridge' ), '', array( 'response' => 403 ) );
 		}
 	}
 
@@ -214,65 +197,6 @@ final class Admin {
 		);
 	}
 
-	public function save_filters(): void {
-		self::check_settings_request( 'vfwoo_webkul_save_filters' );
-
-		$posted = isset( $_POST['vfwoo_filter_taxonomies'] ) && is_array( $_POST['vfwoo_filter_taxonomies'] )
-			? array_map( 'sanitize_key', wp_unslash( $_POST['vfwoo_filter_taxonomies'] ) )
-			: array();
-		update_option( Catalog_Integration::OPTION, array_values( array_intersect( $posted, array_keys( Catalog_Integration::available_taxonomies() ) ) ) );
-		Catalog_Integration::bump_catalog_version();
-
-		self::leave( 'ajustes', array( 'vfwoo_saved' => 'catalog' ) );
-	}
-
-	public function save_login(): void {
-		self::check_settings_request( 'vfwoo_webkul_save_login' );
-
-		$text = static function ( string $key ): string {
-			return isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
-		};
-
-		update_option(
-			Login_Screen::OPTION,
-			array(
-				'heading'      => $text( 'vfwoo_login_heading' ),
-				'footer'       => $text( 'vfwoo_login_footer' ),
-				'hide_version' => ! empty( $_POST['vfwoo_login_hide_version'] ), // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
-				'demo'         => ! empty( $_POST['vfwoo_login_demo'] ), // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
-				'user'         => $text( 'vfwoo_login_user' ),
-				'pass'         => $text( 'vfwoo_login_pass' ),
-			),
-			false
-		);
-
-		self::leave( 'ajustes', array( 'vfwoo_saved' => '1' ) );
-	}
-
-	public function save_template(): void {
-		self::check_settings_request( 'vfwoo_webkul_save_template' );
-
-		update_option( Own_Template::OPTION, ! empty( $_POST['vfwoo_own_template'] ) ? '1' : '0', false ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
-
-		self::leave( 'ajustes', array( 'vfwoo_saved' => '1' ) );
-	}
-
-	public function save_email_pdf(): void {
-		self::check_settings_request( 'vfwoo_webkul_save_email_pdf' );
-
-		update_option( Pdf_Actions::OPTION_EMAIL, ! empty( $_POST['vfwoo_email_pdf'] ) ? '1' : '0', false ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
-
-		self::leave( 'ajustes', array( 'vfwoo_saved' => '1' ) );
-	}
-
-	public function save_notices(): void {
-		self::check_settings_request( 'vfwoo_webkul_save_notices' );
-
-		update_option( Admin_Notices::OPTION_HIDE_COMPAT, ! empty( $_POST['vfwoo_hide_compat'] ) ? '1' : '0', false ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
-
-		self::leave( 'ajustes', array( 'vfwoo_saved' => '1' ) );
-	}
-
 	public function render(): void {
 		$sections = self::sections();
 		$current  = self::current_section();
@@ -305,108 +229,5 @@ final class Admin {
 		call_user_func( $sections[ $current ]['render'] );
 		\VF_Admin_Kit::panel_end();
 		\VF_Admin_Kit::page_end();
-	}
-
-	/**
-	 * The "Ajustes" section.
-	 */
-	public static function render_settings(): void {
-		$fiscal = Capabilities::invoices();
-		$saved  = isset( $_GET['vfwoo_saved'] ) ? sanitize_key( wp_unslash( $_GET['vfwoo_saved'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only decides what to show.
-		if ( 'catalog' === $saved ) {
-			\VF_Admin_Kit::note( esc_html__( 'Guardado. Cada caja mostrará un aviso para recargar su catálogo (Resync → Products).', 'vfwoo-webkul-pos-bridge' ), 'success' );
-		} elseif ( '' !== $saved ) {
-			\VF_Admin_Kit::note( esc_html__( 'Cambios guardados.', 'vfwoo-webkul-pos-bridge' ), 'success' );
-		}
-		?>
-		<h2><?php esc_html_e( 'Ticket', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_template" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_template' ); ?>
-			<p><label>
-				<input type="checkbox" name="vfwoo_own_template" value="1" <?php checked( '1' === get_option( Own_Template::OPTION, '0' ) ); ?> <?php disabled( ! $fiscal ); ?> />
-				<?php esc_html_e( 'Usar la plantilla de ticket del bridge', 'vfwoo-webkul-pos-bridge' ); ?>
-			</label></p>
-			<p class="description"><?php esc_html_e( 'Activada, el ticket sale siempre con la plantilla del bridge y se ignoran las plantillas de factura de Webkul. Logo, razón social, NIF (el mismo del PDF), dirección, teléfono, email y pie salen del plugin de facturas, y el ticket lleva el número de factura, el QR (solo con Verifactu) y los datos del cliente en facturas completas. Se aplica al recargar la caja. Desactivada, todo sigue como siempre: cada plantilla de Webkul puede usar las variables ${vfwoo_*} desde su editor.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-			<?php if ( ! $fiscal ) : ?>
-				<p class="description"><?php esc_html_e( 'Requiere un plugin de facturas (VFWoo Invoices).', 'vfwoo-webkul-pos-bridge' ); ?></p>
-			<?php endif; ?>
-			<?php submit_button( __( 'Guardar ticket', 'vfwoo-webkul-pos-bridge' ) ); ?>
-		</form>
-		<h2><?php esc_html_e( 'Correo del pedido', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_email_pdf" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_email_pdf' ); ?>
-			<p><label>
-				<input type="checkbox" name="vfwoo_email_pdf" value="1" <?php checked( Pdf_Actions::email_enabled() ); ?> <?php disabled( ! $fiscal ); ?> />
-				<?php esc_html_e( 'Adjuntar el PDF de la factura al correo del botón «Send order email» del POS', 'vfwoo-webkul-pos-bridge' ); ?>
-			</label></p>
-			<p class="description"><?php esc_html_e( 'Se adjunta siempre que se pulsa el botón (el plugin de facturas, por su cuenta, no lo adjunta en el canal VERI*FACTU y en el local solo una vez por pedido), cuando la factura tiene número y se puede imprimir. Va solo al cliente y solo en el correo que envía ese botón; el correo propio de VFWoo tras la aceptación de la AEAT no cambia.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-			<?php if ( ! $fiscal ) : ?>
-				<p class="description"><?php esc_html_e( 'Requiere un plugin de facturas (VFWoo Invoices).', 'vfwoo-webkul-pos-bridge' ); ?></p>
-			<?php endif; ?>
-			<?php submit_button( __( 'Guardar correo', 'vfwoo-webkul-pos-bridge' ) ); ?>
-		</form>
-		<h2><?php esc_html_e( 'Pantalla de login del POS', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-		<?php $login = Login_Screen::settings(); ?>
-		<p><?php esc_html_e( 'Cambia los textos de la pantalla de acceso del POS sin tocar el plugin de Webkul. Los campos vacíos dejan el valor de Webkul.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_login" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_login' ); ?>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><label for="vfwoo_login_heading"><?php esc_html_e( 'Titular', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-					<td><input type="text" class="regular-text" id="vfwoo_login_heading" name="vfwoo_login_heading" value="<?php echo esc_attr( $login['heading'] ); ?>" /></td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="vfwoo_login_footer"><?php esc_html_e( 'Texto del pie', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-					<td>
-						<input type="text" class="large-text" id="vfwoo_login_footer" name="vfwoo_login_footer" value="<?php echo esc_attr( $login['footer'] ); ?>" />
-						<p class="description"><?php esc_html_e( 'Sustituye a «Un producto de Webkul».', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Versión', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<td><label><input type="checkbox" name="vfwoo_login_hide_version" value="1" <?php checked( $login['hide_version'] ); ?> /> <?php esc_html_e( 'Ocultar la línea «versión - … - Webkul»', 'vfwoo-webkul-pos-bridge' ); ?></label></td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Modo demo', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<td>
-						<label><input type="checkbox" name="vfwoo_login_demo" value="1" <?php checked( $login['demo'] ); ?> /> <?php esc_html_e( 'Rellenar usuario y contraseña en el formulario', 'vfwoo-webkul-pos-bridge' ); ?></label>
-						<p><input type="text" class="regular-text" name="vfwoo_login_user" value="<?php echo esc_attr( $login['user'] ); ?>" placeholder="<?php esc_attr_e( 'Usuario', 'vfwoo-webkul-pos-bridge' ); ?>" autocomplete="off" /></p>
-						<p><input type="text" class="regular-text" name="vfwoo_login_pass" value="<?php echo esc_attr( $login['pass'] ); ?>" placeholder="<?php esc_attr_e( 'Contraseña', 'vfwoo-webkul-pos-bridge' ); ?>" autocomplete="off" /></p>
-						<p class="description"><strong><?php esc_html_e( 'Atención:', 'vfwoo-webkul-pos-bridge' ); ?></strong> <?php esc_html_e( 'con el modo demo activo, el usuario y la contraseña son visibles para cualquiera que abra la pantalla de acceso. Úsalo solo con una cuenta de demostración, sin datos reales y con una contraseña que no uses en ningún otro sitio.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-			</table>
-			<?php submit_button( __( 'Guardar pantalla de login', 'vfwoo-webkul-pos-bridge' ) ); ?>
-		</form>
-		<h2><?php esc_html_e( 'Avisos del admin', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-		<p><?php esc_html_e( 'En el editor de plantillas de factura de Webkul no se muestran avisos del admin, para que no se guarden dentro del ticket. Esto no se puede desactivar.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_notices" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_notices' ); ?>
-			<p><label>
-				<input type="checkbox" name="vfwoo_hide_compat" value="1" <?php checked( Admin_Notices::hide_compat_notice() ); ?> />
-				<?php esc_html_e( 'Ocultar el aviso de WooCommerce sobre plugins que no declaran compatibilidad con sus funciones', 'vfwoo-webkul-pos-bridge' ); ?>
-			</label></p>
-			<p class="description"><?php esc_html_e( 'Los plugins que se declaran incompatibles siguen avisando. Pensado para sitios donde el aviso viene de plugins que simplemente no declaran nada.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-			<?php submit_button( __( 'Guardar avisos', 'vfwoo-webkul-pos-bridge' ) ); ?>
-		</form>
-		<h2><?php esc_html_e( 'Filtros del catálogo POS', 'vfwoo-webkul-pos-bridge' ); ?></h2>
-		<p><?php esc_html_e( 'Elige qué taxonomías de producto aparecerán en el panel de filtros del POS. Las categorías y los atributos ya los muestra Webkul.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_filters" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_filters' ); ?>
-			<?php $selected = Catalog_Integration::selected_taxonomies(); ?>
-			<?php foreach ( Catalog_Integration::available_taxonomies() as $slug => $taxonomy ) : ?>
-				<p><label>
-					<input type="checkbox" name="vfwoo_filter_taxonomies[]" value="<?php echo esc_attr( $slug ); ?>" <?php checked( in_array( $slug, $selected, true ) ); ?> />
-					<?php echo esc_html( $taxonomy->labels->name ); ?> <code><?php echo esc_html( $slug ); ?></code>
-				</label></p>
-			<?php endforeach; ?>
-			<?php submit_button( __( 'Guardar filtros', 'vfwoo-webkul-pos-bridge' ) ); ?>
-		</form>
-		<?php
 	}
 }

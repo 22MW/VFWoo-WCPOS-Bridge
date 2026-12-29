@@ -9,7 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'label'       => __( 'Cierres de caja', 'vfwoo-webkul-pos-bridge' ),
-	'description' => __( 'Pantalla «Cierres» en la caja: al cerrar guarda efectivo, formas de pago, IVA, categorías, ventas por hora y horas del cajero, y se imprime en 80 mm o A4. El cajero ve los suyos; el gestor, todos y el día de la tienda.', 'vfwoo-webkul-pos-bridge' ),
+	'description' => __( 'Al cerrar la caja guarda un resumen que se puede consultar e imprimir.', 'vfwoo-webkul-pos-bridge' ),
+	'help'        => __( 'Pestaña «Cierres» en la caja. Guarda el efectivo, las formas de pago, el IVA, las categorías, las ventas por hora y las horas del cajero, y se imprime en ticket de 80 mm o en A4. El cajero ve los suyos; el gestor, todos y el día de la tienda. Lo que se cierre con esto apagado no se guarda.', 'vfwoo-webkul-pos-bridge' ),
 	'default'     => true,
 	'bootstrap'   => 'class-closing-module.php',
 	'script'      => 'closing.js',

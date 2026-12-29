@@ -20,10 +20,7 @@ final class Admin_Status {
 	 * Raises the catalog version: every register tells its cashier to reload the products.
 	 */
 	public static function bump_catalog(): void {
-		check_ajax_referer( self::BUMP );
-		if ( ! current_user_can( 'manage_woocommerce' ) || ! Requirements::are_met() ) {
-			wp_send_json_error( array( 'message' => __( 'No tienes permisos para hacer esto.', 'vfwoo-webkul-pos-bridge' ) ), 403 );
-		}
+		Admin::check_ajax( self::BUMP, 'manage_woocommerce' );
 
 		Catalog_Integration::bump_catalog_version();
 

@@ -286,9 +286,13 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Decisión del usuario (2026-12-29):** el admin del bridge se hace entero con el kit. La caja, no: siguen D-020, D-033 y D-034.
 - **Kit:** copia de la 2.6.1 en `22mw-admin-kit/`, traída con `llevar.sh`. No se toca aquí: lo que falte se hace en el repositorio del kit. Se carga en el archivo principal, solo en el admin, y se usa en `admin_init`; con varias copias gana la más alta, también en las pantallas de VFWoo Invoices. Los textos del kit son comunes, así que se pasan solo en la página del bridge y después que VFWoo (prioridad 20). `theme` no se pasa.
 - **Una página, cinco secciones** (`Admin::sections()`): `&section=cajeros` (la primera), `ofertas` (solo con su módulo activo), `funciones`, `ajustes` y `estado`. Sin WooCommerce o sin Webkul, solo `estado`.
-- **Permisos en el servidor:** Funciones y Ajustes piden `manage_options` al verlas y en cada guardado (`Admin::check_settings_request()`); si no, 403 y sin cambios. Cajeros, Ofertas y Estado, `manage_woocommerce`.
-- **Volver a su sitio:** todo guardado acaba en `Admin::leave( sección )`, nunca en la dirección de origen que diga el navegador.
+- **Permisos en el servidor:** Funciones y Ajustes piden `manage_options` al verlas y en cada guardado (`Admin::check_ajax()`); si no, 403 y sin cambios. Cajeros, Ofertas y Estado, `manage_woocommerce`.
+- **Guardar sin recargar:** Ajustes (`class-admin-settings.php`), Funciones y el botón de Estado van por AJAX y empiezan en `Admin::check_ajax( acción, permiso )`; el nonce se llama como la acción. La respuesta solo lleva un mensaje, nunca lo guardado.
+- **Lo que no viene o no se puede usar no se toca:** un ajuste que falta en el envío, o un ajuste o módulo sin su requisito, conserva lo elegido. Los interruptores mandan siempre su estado (`off`).
+- **Versión del catálogo:** solo sube si cambia el conjunto de filtros o con el botón de Estado.
+- **Contraseña de demostración en un campo de texto normal:** es pública en la pantalla de acceso, y en un campo de contraseña el navegador podría escribir la del administrador.
+- **Textos de un módulo:** en su `module.php`, `description` es una frase corta y `help` lo demás (ayuda «?»).
 - **Menú:** en Punto de venta (Webkul lo crea con prioridad 99; el bridge, con 100). Si ese menú no existe, en WooCommerce. La pestaña de los ajustes de Webkul solo redirige: pintar ahí el kit vestiría también sus pantallas.
 - **Ganchos para los módulos:** `vfwoo_webkul_bridge_offers` (la sección Ofertas) y `vfwoo_webkul_bridge_status` (avisos en Estado). Sustituyen a `vfwoo_webkul_bridge_page`.
 - **Tras actualizar Webkul:** repasar el menú `pos-system`, `wkwcpos_modify_settings_tabs` y la página `wc-pos-settings`.
-- **Estado:** armazón, permisos y Estado, probados en staging (dev 2.1.0.8) con administrador y gestor; sin publicar. Falta pasar al kit el contenido de Cajeros, Ofertas, Funciones y Ajustes, que hoy conserva su aspecto y su guardado de antes.
+- **Estado:** armazón y Estado (dev 2.1.0.8), Ajustes y Funciones (dev 2.1.0.9), probados en staging con administrador y gestor; sin publicar. Falta pasar al kit el contenido de Cajeros y Ofertas, que hoy conserva su aspecto y su guardado de antes.

@@ -10,7 +10,8 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'label'       => __( 'Pago compartido', 'vfwoo-webkul-pos-bridge' ),
-	'description' => __( 'En el cobro, un botón pone en el otro método de pago lo que falta después del efectivo.', 'vfwoo-webkul-pos-bridge' ),
+	'description' => __( 'Un botón para cobrar una parte en efectivo y el resto con otro método.', 'vfwoo-webkul-pos-bridge' ),
+	'help'        => __( 'Al cobrar, pone en el otro método de pago lo que falta después del efectivo.', 'vfwoo-webkul-pos-bridge' ),
 	'default'     => true,
 	'script'      => 'split-pay.js',
 	'style'       => 'split-pay.css',
