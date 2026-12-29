@@ -666,6 +666,11 @@ final class Closing_Builder {
 			$this->warn( 'tip_review', array( 'order' => $name, 'amount' => self::cents( $order->get_meta( '_vfwoo_pos_tip', true ) ) ) );
 		}
 
+		// Sale without connection charged with a discount that is not the one of its offers (Offers_Module).
+		if ( $is_first && $order->get_meta( '_vfwoo_offers_review', true ) ) {
+			$this->warn( 'offer_review', array( 'order' => $name ) );
+		}
+
 		// Webkul does not notice a sale without connection sent twice.
 		$offline_id = (string) $order->get_meta( '_offline_id', true );
 		if ( '' === $offline_id || ! $is_first ) {

@@ -243,6 +243,10 @@ final class Admin {
 			<?php
 			if ( empty( $missing ) ) {
 				Cashiers::render();
+				/**
+				 * Sections the active modules add to the bridge page.
+				 */
+				do_action( 'vfwoo_webkul_bridge_page' );
 				Module_Registry::render_admin_section();
 			}
 			?>

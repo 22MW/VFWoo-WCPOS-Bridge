@@ -4,7 +4,7 @@
 
 ## Plugin objetivo
 
-`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.6`, Woo Point of Sale **7.4.1** de Webkul)
+`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.7`, Woo Point of Sale **7.4.1** de Webkul)
 
 ## Instrucciones vigentes
 
@@ -22,6 +22,8 @@
 - **Dev 2.1.0.4, sin publicar: botones +10/+100 de stock y «Resto con [método]» en el cobro** (D-039; módulo `split-pay`). Probada en staging; falta con la 1.3.0 y sin conexión.
 - **Dev 2.1.0.5, sin publicar: cierre de caja** (D-040; módulo `closing`, tabla `vfwoo_pos_closings`). Probada en staging, también sin conexión; falta con la 1.3.0 y en una impresora térmica real.
 - **Dev 2.1.0.6, sin publicar: propina** (D-041; módulo `tips`). Probada en staging con cajero y gestor, también sin conexión; falta con la 1.3.0 (solo mirado su código).
+- **Dev 2.1.0.7, sin publicar: ofertas automáticas** (D-042; módulo `offers`). El cálculo está en `offers.js` y en `class-offers-calc.php`: si se toca uno, se toca el otro y se pasan los casos de `_dev/ofertas-casos.json` con `ofertas-casos.mjs` y `ofertas-casos.php`. Probada en staging con cajero y gestor, también sin conexión; falta con la 1.3.0.
+- Visto y sin tocar: con un cupón, el cierre puede enseñar un céntimo de más a la vez en «bruto» y en «cupones» (redondeo del IVA por línea); el total y el IVA cuadran.
 - Visto y sin tocar: el ticket sin conexión de Webkul, con o sin propina, sale con el total «[object Object]», el IVA a 0 y el cambio a 0.
 - Visto y sin tocar: la ventana de cerrar de Webkul propone el efectivo con lo que tiene guardado ese navegador, y puede proponer de menos (D-040).
 - Visto y sin tocar: en Productos, guardar un producto sin haber tocado la cantidad manda la cantidad que se leyó al abrirlo y puede pisar ventas hechas mientras tanto.

@@ -4,7 +4,7 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.6).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.7).
 
 ### Añadido
 
@@ -22,6 +22,7 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.6).
 - **Hora real de las ventas sin conexión:** se guarda la de la caja, y el cierre avisa de las que llegaron después.
 - **Propina** (módulo «Propina», activado por defecto): botón en el cobro, en efectivo o con el otro método. Va siempre aparte de la venta: no lleva IVA y no entra en el total del pedido ni en el de la factura. Se ve en el ticket (también al reimprimir), en las notas del PDF, en el pedido del escritorio y en el cierre. Anular la venta la devuelve; devolver la venta, no. Funciona sin conexión. Ver D-041.
 - **Variable `${vfwoo_tip}`** para las plantillas del ticket. Si la plantilla no la lleva, la propina sale debajo del total.
+- **Ofertas automáticas** (módulo «Ofertas», activado por defecto): ofertas como el 3x2 que la caja aplica sola al añadir productos. Las crea el gestor en la página del bridge, sección «Ofertas»: cuántas lleva y cuántas paga, del mismo producto (tallas y colores cuentan juntos) o mezclando productos de una lista o categoría, con fechas y prioridad. Sale gratis lo más barato. El cajero las ve en el carrito y no las puede cambiar; el servidor vuelve a calcularlas y no acepta otro descuento. Salen en el ticket, en los pedidos de la caja y en el cierre; el IVA baja con el precio. Funcionan sin conexión y no afectan a la tienda web. Ver D-042.
 
 ### Cambiado
 
@@ -39,6 +40,8 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.6).
 
 ### Notas de actualización
 
+- **Ofertas:** sin ofertas activas, el carrito y el pedido son los de siempre. Un cupón se calcula sobre lo que queda después de la oferta. No cuentan los productos por peso, los gratuitos ni las líneas con el precio cambiado a mano.
+- **Ofertas:** los cambios llegan a una caja abierta al cambiar de pantalla o en 5 minutos. Sin conexión, la caja sigue con las que tenía.
 - **Propina:** si se desactiva el módulo, anular una venta antigua que la tenía no la saca de la caja, y al reimprimir su ticket no aparece.
 - **Cierres:** se guardan los de las cajas que se cierren desde que se actualiza; los anteriores no se crean. La tabla se crea sola, sin desactivar y activar el plugin.
 - **Cierres:** el ajuste de Webkul del cierre por transacciones es el recomendado; con el cierre por pedidos, el bridge avisa en el escritorio y no cambia nada.
