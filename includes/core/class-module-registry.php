@@ -201,10 +201,7 @@ final class Module_Registry {
 	 * Saves the admin's choices. Only known modules are stored.
 	 */
 	public static function save(): void {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'No tienes permisos para hacer esto.', 'vfwoo-webkul-pos-bridge' ), '', array( 'response' => 403 ) );
-		}
-		check_admin_referer( 'vfwoo_webkul_save_modules' );
+		Admin::check_settings_request( 'vfwoo_webkul_save_modules' );
 
 		$posted = isset( $_POST['vfwoo_modules'] ) && is_array( $_POST['vfwoo_modules'] )
 			? array_map( 'sanitize_key', wp_unslash( $_POST['vfwoo_modules'] ) )
@@ -220,12 +217,11 @@ final class Module_Registry {
 		}
 		update_option( self::OPTION, $choices, false );
 
-		wp_safe_redirect( add_query_arg( 'vfwoo_modules_saved', '1', wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=vfwoo-webkul-pos-bridge' ) ) );
-		exit;
+		Admin::leave( 'funciones', array( 'vfwoo_modules_saved' => '1' ) );
 	}
 
 	/**
-	 * The "Módulos" block of the bridge page. Prints nothing while there are no modules.
+	 * The "Funciones" section of the bridge page. Prints nothing while there are no modules.
 	 */
 	public static function render_admin_section(): void {
 		$modules = self::all();
@@ -233,7 +229,6 @@ final class Module_Registry {
 			return;
 		}
 		?>
-		<h2><?php esc_html_e( 'Módulos', 'vfwoo-webkul-pos-bridge' ); ?></h2>
 		<?php if ( isset( $_GET['vfwoo_modules_saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
 			<div class="notice notice-success inline"><p><?php esc_html_e( 'Guardado. Recarga la caja para ver los cambios.', 'vfwoo-webkul-pos-bridge' ); ?></p></div>
 		<?php endif; ?>

@@ -12,13 +12,13 @@ Plugin: VFWoo Webkul POS Bridge. Conecta VFWoo (facturas Veri*Factu) con el POS 
 ## 2. Filtros de productos (marcas y más)
 
 - En el panel de filtros del catálogo aparece una sección por cada taxonomía elegida, por ejemplo **BRANDS**.
-- Se eligen en **POS → Settings → VFWoo Bridge** (por defecto solo marcas). No salen las categorías ni los atributos, porque Webkul ya los tiene.
+- Se eligen en **Punto de venta → VFWoo Bridge → Ajustes** (solo un administrador; por defecto, solo marcas). No salen las categorías ni los atributos, porque Webkul ya los tiene.
 - Se puede marcar varias marcas a la vez y combinarlas con categoría, color o búsqueda.
 
 ## 3. Aviso cuando el catálogo está desactualizado
 
 - El POS guarda una copia de los productos en el navegador. Si cambias algo (por ejemplo los filtros), esa copia se queda vieja.
-- Al guardar los filtros, o pulsando **Forzar recarga del catálogo** en la misma pantalla, sube un número de versión.
+- Al guardar los filtros, o pulsando **Recargar catálogo en las cajas** en la sección Estado, sube un número de versión.
 - Cada caja lo comprueba sola (al abrir, al terminar una venta, al cambiar de pantalla y cada 5 minutos). Si su copia es vieja, sale un aviso: **Resync → Products**.
 - No borra nada por su cuenta. Lo decide el cajero.
 

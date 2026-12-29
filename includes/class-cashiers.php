@@ -18,7 +18,6 @@ namespace VFWoo_Webkul_POS_Bridge;
 defined( 'ABSPATH' ) || exit;
 
 final class Cashiers {
-	private const ANCHOR        = 'vfwoo-cajeros';
 	private const DISABLED_META = '_vfwoo_pos_disabled';
 	private const POS_TOKENS    = '_wkwcpos_last_logged_in_token';
 	private const FORM          = 'vfwoo_cashier_form_';
@@ -39,7 +38,7 @@ final class Cashiers {
 	 * @param array<string,mixed> $args Query arguments.
 	 */
 	public static function url( array $args = array() ): string {
-		return add_query_arg( array( 'page' => 'vfwoo-webkul-pos-bridge' ) + $args, admin_url( 'admin.php' ) ) . '#' . self::ANCHOR;
+		return Admin::url( 'cajeros', $args );
 	}
 
 	/**
@@ -226,7 +225,6 @@ final class Cashiers {
 		$outlets = self::active_outlets();
 		$message = self::messages()[ $code ] ?? null;
 		?>
-		<h2 id="<?php echo esc_attr( self::ANCHOR ); ?>"><?php esc_html_e( 'Cajeros', 'vfwoo-webkul-pos-bridge' ); ?></h2>
 		<?php if ( $message ) : ?>
 			<div class="notice notice-<?php echo esc_attr( $message[0] ); ?> inline"><p><?php echo esc_html( $message[1] ); ?></p></div>
 		<?php endif; ?>

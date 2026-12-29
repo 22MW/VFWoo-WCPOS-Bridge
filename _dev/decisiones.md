@@ -281,3 +281,14 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Supuestos por confirmar:** la oferta también cuenta con productos ya rebajados, sobre su precio rebajado, y tallas y colores cuentan juntos (usuario); en una mezcla con IVA distintos, el descuento va entero a la unidad gratis y el admin avisa (gestoría).
 - **Tras actualizar Webkul:** repasar `wkwcpos_modify_cart_data_before_put_on_cart` y `_on_re_cart`, `wkwcpos_filter_remove_cart_product`, `HandleUpdate` de la línea del carrito, `wkwcpos_add_extra_field_*`, `wkwcpos_modify_args_in_add_product`, `/pos/v1/check-coupon` y los campos `uf` y `uf_total` de la línea.
 - **Estado:** probado en staging (dev 2.1.0.7); sin publicar. Falta VFWoo Invoices 1.3.0.
+
+## D-043 — Admin del bridge con el 22MW Admin Kit, por secciones y permisos
+- **Decisión del usuario (2026-12-29):** el admin del bridge se hace entero con el kit. La caja, no: siguen D-020, D-033 y D-034.
+- **Kit:** copia de la 2.6.1 en `22mw-admin-kit/`, traída con `llevar.sh`. No se toca aquí: lo que falte se hace en el repositorio del kit. Se carga en el archivo principal, solo en el admin, y se usa en `admin_init`; con varias copias gana la más alta, también en las pantallas de VFWoo Invoices. Los textos del kit son comunes, así que se pasan solo en la página del bridge y después que VFWoo (prioridad 20). `theme` no se pasa.
+- **Una página, cinco secciones** (`Admin::sections()`): `&section=cajeros` (la primera), `ofertas` (solo con su módulo activo), `funciones`, `ajustes` y `estado`. Sin WooCommerce o sin Webkul, solo `estado`.
+- **Permisos en el servidor:** Funciones y Ajustes piden `manage_options` al verlas y en cada guardado (`Admin::check_settings_request()`); si no, 403 y sin cambios. Cajeros, Ofertas y Estado, `manage_woocommerce`.
+- **Volver a su sitio:** todo guardado acaba en `Admin::leave( sección )`, nunca en la dirección de origen que diga el navegador.
+- **Menú:** en Punto de venta (Webkul lo crea con prioridad 99; el bridge, con 100). Si ese menú no existe, en WooCommerce. La pestaña de los ajustes de Webkul solo redirige: pintar ahí el kit vestiría también sus pantallas.
+- **Ganchos para los módulos:** `vfwoo_webkul_bridge_offers` (la sección Ofertas) y `vfwoo_webkul_bridge_status` (avisos en Estado). Sustituyen a `vfwoo_webkul_bridge_page`.
+- **Tras actualizar Webkul:** repasar el menú `pos-system`, `wkwcpos_modify_settings_tabs` y la página `wc-pos-settings`.
+- **Estado:** armazón, permisos y Estado, probados en staging (dev 2.1.0.8) con administrador y gestor; sin publicar. Falta pasar al kit el contenido de Cajeros, Ofertas, Funciones y Ajustes, que hoy conserva su aspecto y su guardado de antes.

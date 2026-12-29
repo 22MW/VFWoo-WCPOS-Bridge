@@ -10,17 +10,16 @@ namespace VFWoo_Webkul_POS_Bridge;
 defined( 'ABSPATH' ) || exit;
 
 final class Offers_Admin {
-	private const ANCHOR = 'vfwoo-ofertas';
-	private const FORM   = 'vfwoo_offer_form_';
+	private const FORM = 'vfwoo_offer_form_';
 
 	public function __construct() {
-		add_action( 'vfwoo_webkul_bridge_page', array( $this, 'render' ) );
+		add_action( 'vfwoo_webkul_bridge_offers', array( $this, 'render' ) );
 		add_action( 'admin_post_vfwoo_webkul_save_offer', array( $this, 'save' ) );
 		add_action( 'admin_post_vfwoo_webkul_offer_action', array( $this, 'change' ) );
 	}
 
 	private static function url( array $args = array() ): string {
-		return add_query_arg( array( 'page' => 'vfwoo-webkul-pos-bridge' ) + $args, admin_url( 'admin.php' ) ) . '#' . self::ANCHOR;
+		return Admin::url( 'ofertas', $args );
 	}
 
 	public function save(): void {
@@ -141,7 +140,6 @@ final class Offers_Admin {
 		wp_enqueue_script( 'wc-enhanced-select' );
 		wp_enqueue_style( 'woocommerce_admin_styles' );
 		?>
-		<h2 id="<?php echo esc_attr( self::ANCHOR ); ?>"><?php esc_html_e( 'Ofertas', 'vfwoo-webkul-pos-bridge' ); ?></h2>
 		<?php if ( $message ) : ?>
 			<div class="notice notice-<?php echo esc_attr( $message[0] ); ?> inline"><p><?php echo esc_html( $message[1] ); ?></p></div>
 		<?php endif; ?>

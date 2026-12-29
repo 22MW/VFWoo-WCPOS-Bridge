@@ -1,0 +1,8 @@
+22MW Design Kit
+version: 2.6.1
+marca: v2.6.1
+commit: 98fcd6f8800d0d6837ca3bccf6968044035097b8
+fecha de la marca: 2026-12-29
+copiado: 2026-12-29
+origen: https://github.com/22MW/22mw-design-kit
+Esta carpeta es una copia: no se cambia aquí. Un cambio va al repositorio del kit, con versión nueva, y se trae con herramientas/llevar.sh.

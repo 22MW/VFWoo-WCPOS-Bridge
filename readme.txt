@@ -23,7 +23,7 @@ habitual de impresión. El bridge no instala un catálogo paralelo de plantillas
 
 * Ticket fiscal con número de factura, QR y leyenda legal, en la venta y en la reimpresión. El QR va incrustado para que salga a la primera impresión.
 * Variables `${vfwoo_*}` de VFWoo (tienda, factura y cliente) para las plantillas del ticket. Los datos del cliente solo salen en F1 y F3; en F2 se ocultan.
-* Filtros del catálogo del POS por marca u otras taxonomías de producto, que se eligen en `POS → Settings → VFWoo Bridge`, y aviso en el POS cuando hay que recargar el catálogo.
+* Filtros del catálogo del POS por marca u otras taxonomías de producto, que se eligen en `Punto de venta → VFWoo Bridge → Ajustes`, y aviso en el POS cuando hay que recargar el catálogo.
 * Clientes del POS con DNI/NIE/CIF obligatorio y validado (formato y censo de la AEAT); con NIF se emite factura (F1).
 * El POS impide cobrar por encima del límite del ticket sin un cliente con NIF.
 * «Cambiar factura» en el detalle de un pedido del POS: con el plugin de facturas, el ticket pasa a ser la factura a nombre del cliente (persona o empresa, de España o de otro país) con el mismo número; con Verifactu enviando a la AEAT se emite la F3 sustitutiva.
@@ -35,7 +35,7 @@ habitual de impresión. El bridge no instala un catálogo paralelo de plantillas
 * Pestaña «Productos» en el POS (módulo que se puede desactivar): lista con filtros y orden, interruptores «En la tienda» y «En la caja», acciones masivas, edición básica y alta rápida por código de barras, para cajeros con el modo de gestor de tienda; sustituye al acceso «Productos» de la cabecera. Botones «+10» y «+100» para sumar stock.
 * Pago compartido (módulo): en el cobro, un botón pone en el otro método de pago lo que falta después del efectivo.
 * Propina (módulo): se añade en el cobro, en efectivo o con el otro método, y va aparte de la venta, sin IVA y fuera del total de la factura. Sale en el ticket (`${vfwoo_tip}`), en las notas del PDF y en el cierre.
-* Ofertas automáticas (módulo): ofertas como el 3x2, del mismo producto o mezclando los de una lista o categoría, que la caja aplica sola. Las crea el gestor en la página del bridge; el cajero no las cambia. Solo en la caja, no en la tienda web.
+* Ofertas automáticas (módulo): ofertas como el 3x2, del mismo producto o mezclando los de una lista o categoría, que la caja aplica sola. Las crea el gestor en `Punto de venta → VFWoo Bridge → Ofertas`; el cajero no las cambia. Solo en la caja, no en la tienda web.
 * Cierres de caja (módulo): al cerrar, guarda un resumen que ya no cambia, con apertura y cierre, formas de pago, efectivo esperado y contado, descuentos, devoluciones, IVA por tipo, tipos de producto y ventas por hora. Se ve en la pestaña «Cierres» y se imprime en ticket de 80 mm o en A4. Gestores y administradores ven también el día de la tienda.
 * Venta sin conexión con inventario centralizado: con un solo stock (el de WooCommerce) la caja cobra sin conexión con el stock que tiene guardado y el pedido se sincroniza después; con conexión se mantiene la comprobación de Webkul.
 * Accesos en la cabecera del POS a Productos, Informes, Análisis y la tienda online, con un cuadro explicativo al pasar el ratón; botón «POS-CAJA» en la barra de administrador.

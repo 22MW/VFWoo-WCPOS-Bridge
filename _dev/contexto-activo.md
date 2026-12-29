@@ -4,7 +4,7 @@
 
 ## Plugin objetivo
 
-`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.7`, Woo Point of Sale **7.4.1** de Webkul)
+`vfwoo-webkul-pos-bridge` (última release estable **2.1.0**, rama `dev-vfwoo-webkul-pos-bridge`, desarrollo en `2.1.0.8`, Woo Point of Sale **7.4.1** de Webkul)
 
 ## Instrucciones vigentes
 
@@ -14,6 +14,12 @@
 - **Release:** con `_dev/deploy-release.sh` (primero `--dry-run`); token en `_dev/.env`; el actualizador no se activa en copias con `.git`. Ver `proceso-release.md` y D-019. El script exige el árbol limpio: los documentos internos sin versionar (`_dev/comercial/`, costes, landing de Rafa, respuesta a Webkul) están excluidos en local con `.git/info/exclude` (el repo es **público**: nunca subirlos).
 - **Probar en local por HTTPS:** `https://pos.local/pos` (por `http` el navegador no permite service workers). La caja guarda el JS/CSS en caché: tras un cambio, recargar con Ctrl+F5.
 - **Traducción de Webkul:** `_dev/traducciones/` (README allí). El `.po` es la fuente; el `.json` se regenera con `po2json.py`. **No va en el ZIP**: copiar a mano `wc_pos-es_ES.mo` y el `.json` con hash a `wp-content/languages/plugins/` de cada sitio.
+
+## Hecho (2026-12-29)
+
+- **Dev 2.1.0.8, sin publicar: admin por secciones con el 22MW Admin Kit 2.6.1** (D-043; `class-admin.php`, `class-admin-status.php`, `22mw-admin-kit/`). Funciones y Ajustes, solo para administradores. Probada en staging con administrador y gestor. **Siguiente:** pasar al kit el contenido de Ajustes y Funciones (con el arreglo de no guardar como «no» lo apagado por falta de requisito) y después Cajeros y Ofertas.
+- **Avisar antes de publicar:** un gestor que hoy cambia ajustes o módulos deja de poder.
+- El ZIP crece unos 210 KB por el kit (estimado, sin generar el ZIP).
 
 ## Hecho (2026-12-28)
 
@@ -58,4 +64,4 @@
 
 ## Siguiente paso
 
-Revisión del usuario en staging, preparar la versión estable con todo lo de la 2.1.0.2 a la 2.1.0.7 y, con su OK, actualizar `pos.vfwoo.online`. Antes, probar con las versiones de VFWoo Invoices y WooCommerce que tenga ese sitio.
+Terminar el admin con el kit (D-043), revisión del usuario en staging, preparar la versión estable con todo lo de la 2.1.0.2 en adelante y, con su OK, actualizar `pos.vfwoo.online`. Antes, probar con las versiones de VFWoo Invoices y WooCommerce que tenga ese sitio.

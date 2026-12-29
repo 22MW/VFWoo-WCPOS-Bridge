@@ -27,7 +27,7 @@ final class Closing_Module {
 		add_filter( 'wkwcpos_change_order_data_for_process', array( $this, 'read_sold_at' ), 10, 2 );
 		add_filter( 'wkwcpos_modify_creating_pos_order', array( $this, 'save_sold_at' ), 10, 2 );
 		add_action( self::CRON, array( __CLASS__, 'catch_up' ) );
-		add_action( 'admin_notices', array( $this, 'notice' ) );
+		add_action( 'vfwoo_webkul_bridge_status', array( $this, 'notice' ) );
 		if ( ! wp_next_scheduled( self::CRON ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::CRON );
 		}
@@ -120,15 +120,13 @@ final class Closing_Module {
 	}
 
 	/**
-	 * Webkul's "orders" way of closing does not count everything the drawer moves.
+	 * In Estado: Webkul's "orders" way of closing does not count everything the drawer moves.
 	 */
 	public function notice(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen check.
-		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		if ( 'vfwoo-webkul-pos-bridge' !== $page || ! current_user_can( 'manage_woocommerce' ) || 'orders' !== get_option( '_pos_drawer_close_type', 'orders' ) ) {
+		if ( 'orders' !== get_option( '_pos_drawer_close_type', 'orders' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Cierre de caja: Webkul calcula el efectivo esperado a partir de los pedidos y solo deja cerrar si hay ventas. Para que cuente todos los movimientos del cajón (entradas, salidas y propinas), cambia en los ajustes de la caja el tipo de cierre a «transacciones». El cierre del bridge ya los cuenta.', 'vfwoo-webkul-pos-bridge' ) . '</p></div>';
+		\VF_Admin_Kit::note( esc_html__( 'Cierre de caja: Webkul calcula el efectivo esperado a partir de los pedidos y solo deja cerrar si hay ventas. Para que cuente todos los movimientos del cajón (entradas, salidas y propinas), cambia en los ajustes de la caja el tipo de cierre a «transacciones». El cierre del bridge ya los cuenta.', 'vfwoo-webkul-pos-bridge' ), 'warning' );
 	}
 
 	private static function log( \Throwable $error, int $drawer_id = 0 ): void {
