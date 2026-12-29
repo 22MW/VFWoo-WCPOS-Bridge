@@ -212,106 +212,132 @@ final class Cashiers {
 	}
 
 	/**
-	 * Section of the bridge page: accounts of the POS and the form.
+	 * Section of the bridge page. One thing at a time: the list, the form or the notice before a deactivation.
 	 */
 	public static function render(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only decides what to show; nothing is saved.
-		$code    = isset( $_GET['vfwoo_cashier'] ) ? sanitize_key( wp_unslash( $_GET['vfwoo_cashier'] ) ) : '';
-		$edit    = isset( $_GET['vfwoo_edit'] ) ? get_userdata( absint( $_GET['vfwoo_edit'] ) ) : false;
-		$off     = isset( $_GET['vfwoo_off'] ) ? get_userdata( absint( $_GET['vfwoo_off'] ) ) : false;
+		$code = isset( $_GET['vfwoo_cashier'] ) ? sanitize_key( wp_unslash( $_GET['vfwoo_cashier'] ) ) : '';
+		$edit = isset( $_GET['vfwoo_edit'] ) ? get_userdata( absint( $_GET['vfwoo_edit'] ) ) : false;
+		$off  = isset( $_GET['vfwoo_off'] ) ? get_userdata( absint( $_GET['vfwoo_off'] ) ) : false;
+		$new  = isset( $_GET['vfwoo_new'] );
 		// phpcs:enable
 		$edit    = self::can_touch( $edit ) ? $edit : null;
 		$off     = self::can_touch( $off ) && ! self::is_disabled( $off ) ? $off : null;
 		$outlets = self::active_outlets();
-		$message = self::messages()[ $code ] ?? null;
-		?>
-		<?php if ( $message ) : ?>
-			<div class="notice notice-<?php echo esc_attr( $message[0] ); ?> inline"><p><?php echo esc_html( $message[1] ); ?></p></div>
-		<?php endif; ?>
-		<p><?php esc_html_e( 'Un cajero vende, cobra, anula y devuelve en su tienda, y no entra en el escritorio de WordPress. Un gestor (rol «Gestor de tienda») además ve los informes, gestiona productos, stock y clientes, y da de alta a los cajeros.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<?php
+
 		if ( $off ) {
 			self::render_deactivation( $off );
 			return;
 		}
-		if ( ! $edit ) {
-			self::render_list();
-		}
-		if ( ! $edit && ! $outlets ) {
-			?>
-			<div class="notice notice-warning inline"><p><?php esc_html_e( 'No hay ninguna tienda activa en la caja. Hace falta una para dar de alta a un cajero.', 'vfwoo-webkul-pos-bridge' ); ?></p></div>
-			<?php
+		if ( $edit || ( $outlets && ( $new || isset( self::field_errors()[ $code ] ) ) ) ) {
+			self::render_form( $edit, $outlets, $code );
 			return;
 		}
-		self::render_form( $edit, $outlets, $message && 'error' === $message[0] );
+		$message = self::messages()[ $code ] ?? null;
+		if ( $message ) {
+			\VF_Admin_Kit::note( esc_html( $message[1] ), $message[0] );
+		}
+		self::render_list( (bool) $outlets );
 	}
 
-	private static function render_list(): void {
-		$users   = get_users(
+	/**
+	 * @param bool $can_create Whether there is an active outlet for a new account.
+	 */
+	private static function render_list( bool $can_create ): void {
+		$users = get_users(
 			array(
 				'role'    => 'pos_user',
 				'orderby' => 'display_name',
 			)
 		);
+		$new   = array(
+			'label'   => __( 'Nuevo cajero', 'vfwoo-webkul-pos-bridge' ),
+			'variant' => 'primary',
+			'url'     => self::url( array( 'vfwoo_new' => 1 ) ),
+		);
+
+		\VF_Admin_Kit::hint(
+			__( 'Las cuentas que entran en la caja.', 'vfwoo-webkul-pos-bridge' ),
+			array( 'help' => __( 'Un cajero vende, cobra, anula y devuelve en su tienda, y no entra en el escritorio de WordPress. Un gestor, además, ve los informes, lleva productos, stock y clientes, y da de alta a los cajeros.', 'vfwoo-webkul-pos-bridge' ) )
+		);
+		if ( ! $can_create ) {
+			\VF_Admin_Kit::note( esc_html__( 'La caja no tiene ninguna tienda activa. Hace falta una para dar de alta a un cajero.', 'vfwoo-webkul-pos-bridge' ), 'warning' );
+		}
+		if ( ! $users ) {
+			\VF_Admin_Kit::empty_state( __( 'Todavía no hay cajeros', 'vfwoo-webkul-pos-bridge' ), __( 'Da de alta al primero con su nombre, su correo y una contraseña.', 'vfwoo-webkul-pos-bridge' ), $can_create ? $new : array() );
+			return;
+		}
+		if ( $can_create ) {
+			\VF_Admin_Kit::actions_start();
+			\VF_Admin_Kit::button( $new['label'], $new );
+			\VF_Admin_Kit::actions_end();
+		}
+
 		$outlets = self::outlet_names();
-		?>
-		<table class="widefat striped" style="max-width:960px">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'Nombre', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Correo', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Tienda', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Perfil', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Estado', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Acciones', 'vfwoo-webkul-pos-bridge' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php foreach ( $users as $user ) : ?>
-					<?php
-					$can      = self::can_touch( $user );
-					$disabled = self::is_disabled( $user );
-					?>
-					<tr>
-						<td><?php echo esc_html( $user->display_name . ' (' . $user->user_login . ')' ); ?></td>
-						<td><?php echo $can ? esc_html( $user->user_email ) : '—'; ?></td>
-						<td><?php echo esc_html( $outlets[ $user->ID ] ?? __( 'Sin tienda activa', 'vfwoo-webkul-pos-bridge' ) ); ?></td>
-						<td><?php echo esc_html( self::profile_name( (int) $user->ID ) ); ?></td>
-						<td><?php echo $disabled ? esc_html__( 'De baja', 'vfwoo-webkul-pos-bridge' ) : esc_html__( 'Activo', 'vfwoo-webkul-pos-bridge' ); ?></td>
-						<td>
-							<?php if ( $can ) : ?>
-								<a class="button button-small" href="<?php echo esc_url( self::url( array( 'vfwoo_edit' => $user->ID ) ) ); ?>"><?php esc_html_e( 'Editar', 'vfwoo-webkul-pos-bridge' ); ?></a>
-								<?php if ( $disabled ) : ?>
-									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
-										<?php self::status_fields( (int) $user->ID, 'on' ); ?>
-										<button type="submit" class="button button-small"><?php esc_html_e( 'Reactivar', 'vfwoo-webkul-pos-bridge' ); ?></button>
-									</form>
-								<?php else : ?>
-									<a class="button button-small" href="<?php echo esc_url( self::url( array( 'vfwoo_off' => $user->ID ) ) ); ?>"><?php esc_html_e( 'Dar de baja', 'vfwoo-webkul-pos-bridge' ); ?></a>
-								<?php endif; ?>
-							<?php else : ?>
-								—
-							<?php endif; ?>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-				<?php if ( ! $users ) : ?>
-					<tr><td colspan="6"><?php esc_html_e( 'Todavía no hay cuentas de la caja.', 'vfwoo-webkul-pos-bridge' ); ?></td></tr>
-				<?php endif; ?>
-			</tbody>
-		</table>
-		<?php if ( ! current_user_can( 'manage_options' ) ) : ?>
-			<p class="description"><?php esc_html_e( 'Las cuentas de gestores y administradores solo las cambia un administrador.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<?php endif; ?>
-		<?php
+		$columns = array(
+			'name'    => array(
+				'label' => __( 'Nombre', 'vfwoo-webkul-pos-bridge' ),
+				'grow'  => true,
+			),
+			'email'   => __( 'Correo', 'vfwoo-webkul-pos-bridge' ),
+			'outlet'  => __( 'Tienda', 'vfwoo-webkul-pos-bridge' ),
+			'profile' => __( 'Perfil', 'vfwoo-webkul-pos-bridge' ),
+			'status'  => __( 'Estado', 'vfwoo-webkul-pos-bridge' ),
+			'actions' => __( 'Acciones', 'vfwoo-webkul-pos-bridge' ),
+		);
+		\VF_Admin_Kit::table_start( $columns );
+		foreach ( $users as $user ) {
+			$can      = self::can_touch( $user );
+			$disabled = self::is_disabled( $user );
+			\VF_Admin_Kit::table_row(
+				$columns,
+				array(
+					'name'    => '<strong>' . esc_html( $user->display_name ) . '</strong><br>' . esc_html( $user->user_login ),
+					'email'   => $can ? esc_html( $user->user_email ) : '—',
+					'outlet'  => esc_html( $outlets[ $user->ID ] ?? __( 'Sin tienda activa', 'vfwoo-webkul-pos-bridge' ) ),
+					'profile' => esc_html( self::profile_name( (int) $user->ID ) ),
+					'status'  => static function () use ( $disabled ): void {
+						\VF_Admin_Kit::badge( $disabled ? __( 'De baja', 'vfwoo-webkul-pos-bridge' ) : __( 'Activo', 'vfwoo-webkul-pos-bridge' ), $disabled ? 'soft' : 'success' );
+					},
+					'actions' => $can ? static function () use ( $user, $disabled ): void {
+						self::render_row_actions( (int) $user->ID, $disabled );
+					} : '—',
+				)
+			);
+		}
+		\VF_Admin_Kit::table_end();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			\VF_Admin_Kit::hint( __( 'Las cuentas de gestores y administradores solo las cambia un administrador.', 'vfwoo-webkul-pos-bridge' ) );
+		}
+	}
+
+	private static function render_row_actions( int $user_id, bool $disabled ): void {
+		\VF_Admin_Kit::button(
+			__( 'Editar', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'small' => true,
+				'url'   => self::url( array( 'vfwoo_edit' => $user_id ) ),
+			)
+		);
+		if ( $disabled ) {
+			self::status_button( __( 'Reactivar', 'vfwoo-webkul-pos-bridge' ), $user_id, array( 'status' => 'on' ), array( 'small' => true ) );
+		} else {
+			\VF_Admin_Kit::button(
+				__( 'Dar de baja', 'vfwoo-webkul-pos-bridge' ),
+				array(
+					'small' => true,
+					'url'   => self::url( array( 'vfwoo_off' => $user_id ) ),
+				)
+			);
+		}
 	}
 
 	/**
-	 * @param \WP_User|null     $edit      Account to edit, or null for a new one.
-	 * @param array<int,string> $outlets   Active outlets.
-	 * @param bool              $has_error Whether the last attempt was rejected and its data has to come back.
+	 * @param \WP_User|null     $edit    Account to edit, or null for a new one.
+	 * @param array<int,string> $outlets Active outlets.
+	 * @param string            $code    Result of the last attempt. If it was rejected, what was typed comes back.
 	 */
-	private static function render_form( ?\WP_User $edit, array $outlets, bool $has_error ): void {
+	private static function render_form( ?\WP_User $edit, array $outlets, string $code ): void {
 		$id     = $edit ? (int) $edit->ID : 0;
 		$fields = array(
 			'first_name' => $edit ? $edit->first_name : '',
@@ -321,147 +347,195 @@ final class Cashiers {
 			'outlet'     => $id ? self::outlet_of( $id ) : 0,
 			'profile'    => $edit && in_array( 'shop_manager', $edit->roles, true ) ? 'manager' : 'cashier',
 		);
-		if ( $has_error ) {
+		$error  = self::field_errors()[ $code ] ?? null;
+		if ( $error ) {
 			$typed = get_transient( self::FORM . get_current_user_id() );
 			if ( is_array( $typed ) && ( $typed['id'] ?? -1 ) === $id ) {
 				$fields = array_merge( $fields, $typed );
 			}
 			delete_transient( self::FORM . get_current_user_id() );
-		}
 
-		$texts = array(
-			'first_name' => array( __( 'Nombre', 'vfwoo-webkul-pos-bridge' ), 'text', true ),
-			'email'      => array( __( 'Correo', 'vfwoo-webkul-pos-bridge' ), 'email', true ),
-			'password'   => array( __( 'Contraseña', 'vfwoo-webkul-pos-bridge' ), 'password', ! $edit ),
-			'last_name'  => array( __( 'Apellidos (opcional)', 'vfwoo-webkul-pos-bridge' ), 'text', false ),
-			'phone'      => array( __( 'Teléfono (opcional)', 'vfwoo-webkul-pos-bridge' ), 'tel', false ),
+			// Next to its field; above only if that field is not in the form.
+			$shown = 'outlet' !== $error[0] || count( $outlets ) > 1;
+			\VF_Admin_Kit::note( esc_html( $shown ? __( 'No se ha guardado. Revisa el campo marcado y escribe otra vez la contraseña si la habías puesto.', 'vfwoo-webkul-pos-bridge' ) : $error[1] ), 'danger' );
+		}
+		$text = static function ( string $key, string $label, string $type, bool $required, string $hint = '' ) use ( $fields, $error ): void {
+			$failed = $error && $key === $error[0];
+			$attrs  = array( 'autocomplete' => 'password' === $type ? 'new-password' : 'off' );
+			$attrs += $required ? array( 'required' => 'required' ) : array();
+			$attrs += $failed ? array( 'autofocus' => 'autofocus' ) : array();
+			\VF_Admin_Kit::row_start( 'vfwoo_cashier_' . $key, $label, array( 'required' => $required ) );
+			\VF_Admin_Kit::input(
+				array(
+					'id'    => 'vfwoo_cashier_' . $key,
+					'name'  => $key,
+					'type'  => $type,
+					'value' => $fields[ $key ] ?? '',
+					'hint'  => $hint,
+					'error' => $failed ? $error[1] : '',
+					'full'  => true,
+					'attrs' => $attrs,
+				)
+			);
+			\VF_Admin_Kit::row_end();
+		};
+
+		\VF_Admin_Kit::form_start(
+			array(
+				'action'  => admin_url( 'admin-post.php' ),
+				'savebar' => false,
+				'attrs'   => array( 'autocomplete' => 'off' ),
+			)
 		);
-		?>
-		<h3>
-			<?php
-			/* translators: %s: name of the account. */
-			echo esc_html( $edit ? sprintf( __( 'Editar a %s', 'vfwoo-webkul-pos-bridge' ), $edit->display_name ) : __( 'Nuevo cajero', 'vfwoo-webkul-pos-bridge' ) );
-			?>
-		</h3>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" autocomplete="off">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_cashier" />
-			<input type="hidden" name="cashier_id" value="<?php echo esc_attr( (string) $id ); ?>" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_cashier' ); ?>
-			<table class="form-table" role="presentation">
-				<?php foreach ( $texts as $key => list( $label, $type, $required ) ) : ?>
-					<tr>
-						<th scope="row"><label for="vfwoo_cashier_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th>
-						<td>
-							<input type="<?php echo esc_attr( $type ); ?>" class="regular-text" id="vfwoo_cashier_<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $fields[ $key ] ?? '' ); ?>" autocomplete="<?php echo 'password' === $type ? 'new-password' : 'off'; ?>" <?php echo $required ? 'required' : ''; ?> />
-							<?php if ( 'email' === $key ) : ?>
-								<p class="description"><?php esc_html_e( 'Es el usuario con el que entra en la caja.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-							<?php elseif ( 'password' === $key ) : ?>
-								<p class="description">
-									<?php
-									echo esc_html( self::password_rule() );
-									echo ' ' . esc_html( $edit ? __( 'Déjala vacía para no cambiarla; si la cambias, se cierran sus sesiones.', 'vfwoo-webkul-pos-bridge' ) : __( 'Dásela tú: no se envía por correo.', 'vfwoo-webkul-pos-bridge' ) );
-									?>
-								</p>
-							<?php endif; ?>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-				<?php if ( count( $outlets ) > 1 ) : ?>
-					<tr>
-						<th scope="row"><label for="vfwoo_cashier_outlet"><?php esc_html_e( 'Tienda', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-						<td>
-							<select id="vfwoo_cashier_outlet" name="outlet" required>
-								<option value=""><?php esc_html_e( 'Elige una tienda', 'vfwoo-webkul-pos-bridge' ); ?></option>
-								<?php foreach ( $outlets as $outlet_id => $outlet_name ) : ?>
-									<option value="<?php echo esc_attr( (string) $outlet_id ); ?>" <?php selected( $fields['outlet'], $outlet_id ); ?>><?php echo esc_html( $outlet_name ); ?></option>
-								<?php endforeach; ?>
-							</select>
-						</td>
-					</tr>
-				<?php endif; ?>
-				<?php if ( current_user_can( 'manage_options' ) ) : ?>
-					<tr>
-						<th scope="row"><label for="vfwoo_cashier_profile"><?php esc_html_e( 'Perfil', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-						<td>
-							<select id="vfwoo_cashier_profile" name="profile">
-								<option value="cashier" <?php selected( $fields['profile'], 'cashier' ); ?>><?php esc_html_e( 'Cajero', 'vfwoo-webkul-pos-bridge' ); ?></option>
-								<option value="manager" <?php selected( $fields['profile'], 'manager' ); ?>><?php esc_html_e( 'Gestor', 'vfwoo-webkul-pos-bridge' ); ?></option>
-							</select>
-							<p class="description"><?php esc_html_e( 'Un gestor entra en el escritorio de WordPress y lleva la tienda. Solo un administrador puede elegirlo.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-						</td>
-					</tr>
-				<?php endif; ?>
-			</table>
-			<p class="submit">
-				<button type="submit" class="button button-primary"><?php echo $edit ? esc_html__( 'Guardar cambios', 'vfwoo-webkul-pos-bridge' ) : esc_html__( 'Dar de alta', 'vfwoo-webkul-pos-bridge' ); ?></button>
-				<?php if ( $edit ) : ?>
-					<a class="button" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Cancelar', 'vfwoo-webkul-pos-bridge' ); ?></a>
-				<?php endif; ?>
-			</p>
-		</form>
-		<?php
+		\VF_Admin_Kit::hidden( 'action', 'vfwoo_webkul_save_cashier' );
+		\VF_Admin_Kit::hidden( 'cashier_id', (string) $id );
+		wp_nonce_field( 'vfwoo_webkul_save_cashier' );
+
+		/* translators: %s: name of the account. */
+		\VF_Admin_Kit::card_start( $edit ? sprintf( __( 'Editar a %s', 'vfwoo-webkul-pos-bridge' ), $edit->display_name ) : __( 'Nuevo cajero', 'vfwoo-webkul-pos-bridge' ) );
+		$text( 'first_name', __( 'Nombre', 'vfwoo-webkul-pos-bridge' ), 'text', true );
+		$text( 'email', __( 'Correo', 'vfwoo-webkul-pos-bridge' ), 'email', true, __( 'Con él entra en la caja.', 'vfwoo-webkul-pos-bridge' ) );
+		// Not the password field of the kit: that one lets the browser fill in the password of whoever is editing.
+		$text(
+			'password',
+			__( 'Contraseña', 'vfwoo-webkul-pos-bridge' ),
+			'password',
+			! $edit,
+			( $edit ? __( 'Vacía, no cambia. Si la cambias, se cierran sus sesiones.', 'vfwoo-webkul-pos-bridge' ) : __( 'Dásela tú: no se envía por correo.', 'vfwoo-webkul-pos-bridge' ) ) . ' ' . self::password_rule()
+		);
+		if ( count( $outlets ) > 1 ) {
+			\VF_Admin_Kit::row_start( 'vfwoo_cashier_outlet', __( 'Tienda', 'vfwoo-webkul-pos-bridge' ), array( 'required' => true ) );
+			\VF_Admin_Kit::select(
+				array(
+					'id'      => 'vfwoo_cashier_outlet',
+					'name'    => 'outlet',
+					'options' => array( '' => __( 'Elige una tienda', 'vfwoo-webkul-pos-bridge' ) ) + $outlets,
+					'value'   => $fields['outlet'] ? (string) $fields['outlet'] : '',
+					'error'   => $error && 'outlet' === $error[0] ? $error[1] : '',
+					'attrs'   => array( 'required' => 'required' ),
+				)
+			);
+			\VF_Admin_Kit::row_end();
+		}
+		\VF_Admin_Kit::card_end();
+
+		\VF_Admin_Kit::fold_start( __( 'Más datos (opcional)', 'vfwoo-webkul-pos-bridge' ), array( 'open' => $edit || $error ) );
+		$text( 'last_name', __( 'Apellidos', 'vfwoo-webkul-pos-bridge' ), 'text', false );
+		$text( 'phone', __( 'Teléfono', 'vfwoo-webkul-pos-bridge' ), 'tel', false );
+		if ( current_user_can( 'manage_options' ) ) {
+			\VF_Admin_Kit::row_start( 'vfwoo_cashier_profile', __( 'Perfil', 'vfwoo-webkul-pos-bridge' ) );
+			\VF_Admin_Kit::select(
+				array(
+					'id'      => 'vfwoo_cashier_profile',
+					'name'    => 'profile',
+					'options' => array(
+						'cashier' => __( 'Cajero', 'vfwoo-webkul-pos-bridge' ),
+						'manager' => __( 'Gestor', 'vfwoo-webkul-pos-bridge' ),
+					),
+					'value'   => $fields['profile'],
+					'hint'    => __( 'Un gestor entra en WordPress y lleva la tienda. Solo un administrador puede elegirlo.', 'vfwoo-webkul-pos-bridge' ),
+				)
+			);
+			\VF_Admin_Kit::row_end();
+		}
+		\VF_Admin_Kit::fold_end();
+
+		\VF_Admin_Kit::actions_start();
+		\VF_Admin_Kit::button(
+			$edit ? __( 'Guardar cambios', 'vfwoo-webkul-pos-bridge' ) : __( 'Dar de alta', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'variant' => 'primary',
+				'type'    => 'submit',
+			)
+		);
+		\VF_Admin_Kit::button( __( 'Cancelar', 'vfwoo-webkul-pos-bridge' ), array( 'url' => self::url() ) );
+		\VF_Admin_Kit::actions_end();
+		\VF_Admin_Kit::ajax_form_end();
 	}
 
 	private static function render_deactivation( \WP_User $user ): void {
 		$drawers = self::open_drawers( (int) $user->ID );
-		?>
-		<h3>
-			<?php
-			/* translators: %s: name of the account. */
-			echo esc_html( sprintf( __( 'Dar de baja a %s', 'vfwoo-webkul-pos-bridge' ), $user->display_name ) );
-			?>
-		</h3>
-		<ul class="ul-disc">
-			<li><?php esc_html_e( 'Se cierra su sesión en todos los dispositivos y no puede volver a entrar.', 'vfwoo-webkul-pos-bridge' ); ?></li>
-			<li><?php esc_html_e( 'Sus ventas y cierres se conservan. Puedes reactivar la cuenta cuando quieras.', 'vfwoo-webkul-pos-bridge' ); ?></li>
-			<li><?php esc_html_e( 'Si ha vendido sin conexión y esas ventas no se han enviado todavía, se quedan en su dispositivo hasta que reactives la cuenta. Compruébalo antes.', 'vfwoo-webkul-pos-bridge' ); ?></li>
-			<?php if ( $drawers ) : ?>
-				<li><strong><?php esc_html_e( 'Tiene la caja abierta. Al darle de baja se cierra sola, sin contar el efectivo.', 'vfwoo-webkul-pos-bridge' ); ?></strong></li>
-			<?php endif; ?>
-		</ul>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<?php self::status_fields( (int) $user->ID, 'off' ); ?>
-			<input type="hidden" name="close_drawer" value="<?php echo $drawers ? '1' : '0'; ?>" />
-			<p class="submit">
-				<button type="submit" class="button button-primary"><?php echo $drawers ? esc_html__( 'Cerrar su caja y dar de baja', 'vfwoo-webkul-pos-bridge' ) : esc_html__( 'Dar de baja', 'vfwoo-webkul-pos-bridge' ); ?></button>
-				<a class="button" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Cancelar', 'vfwoo-webkul-pos-bridge' ); ?></a>
-			</p>
-		</form>
-		<?php
-	}
 
-	private static function status_fields( int $user_id, string $status ): void {
-		?>
-		<input type="hidden" name="action" value="vfwoo_webkul_cashier_status" />
-		<input type="hidden" name="cashier_id" value="<?php echo esc_attr( (string) $user_id ); ?>" />
-		<input type="hidden" name="status" value="<?php echo esc_attr( $status ); ?>" />
-		<?php
-		wp_nonce_field( 'vfwoo_webkul_cashier_status_' . $user_id );
+		/* translators: %s: name of the account. */
+		\VF_Admin_Kit::card_start( sprintf( __( 'Dar de baja a %s', 'vfwoo-webkul-pos-bridge' ), $user->display_name ) );
+		if ( $drawers ) {
+			\VF_Admin_Kit::note( esc_html__( 'Tiene la caja abierta. Al darle de baja se cierra sola, sin contar el efectivo.', 'vfwoo-webkul-pos-bridge' ), 'warning' );
+		}
+		\VF_Admin_Kit::bullets(
+			array(
+				__( 'Sale de la caja en todos sus dispositivos y no puede volver a entrar.', 'vfwoo-webkul-pos-bridge' ),
+				__( 'Sus ventas y cierres se conservan. Puedes reactivarle cuando quieras.', 'vfwoo-webkul-pos-bridge' ),
+				__( 'Mira antes si tiene ventas sin conexión por enviar: se quedarían en su dispositivo hasta que le reactives.', 'vfwoo-webkul-pos-bridge' ),
+			)
+		);
+		\VF_Admin_Kit::actions_start();
+		self::status_button(
+			$drawers ? __( 'Cerrar su caja y dar de baja', 'vfwoo-webkul-pos-bridge' ) : __( 'Dar de baja', 'vfwoo-webkul-pos-bridge' ),
+			(int) $user->ID,
+			array(
+				'status'       => 'off',
+				'close_drawer' => $drawers ? '1' : '0',
+			),
+			array( 'variant' => 'danger' )
+		);
+		\VF_Admin_Kit::button( __( 'Cancelar', 'vfwoo-webkul-pos-bridge' ), array( 'url' => self::url() ) );
+		\VF_Admin_Kit::actions_end();
+		\VF_Admin_Kit::card_end();
 	}
 
 	/**
-	 * Notices by result: type and text.
+	 * Button that deactivates or reactivates.
+	 *
+	 * @param array<string,string> $fields What change_status() reads.
+	 * @param array<string,mixed>  $args   Look of the button.
+	 */
+	private static function status_button( string $label, int $user_id, array $fields, array $args ): void {
+		\VF_Admin_Kit::post_button(
+			$label,
+			$args + array(
+				'url'    => admin_url( 'admin-post.php' ),
+				'nonce'  => 'vfwoo_webkul_cashier_status_' . $user_id,
+				'form'   => true,
+				'fields' => $fields + array(
+					'action'     => 'vfwoo_webkul_cashier_status',
+					'cashier_id' => $user_id,
+				),
+			)
+		);
+	}
+
+	/**
+	 * Results shown above the list: kind of notice and text.
 	 *
 	 * @return array<string,array{0:string,1:string}>
 	 */
 	private static function messages(): array {
 		return array(
-			'here'        => array( 'info', __( 'Los usuarios de la caja se gestionan aquí.', 'vfwoo-webkul-pos-bridge' ) ),
-			'created'     => array( 'success', __( 'Cajero creado. Ya puede entrar en la caja con su correo y su contraseña.', 'vfwoo-webkul-pos-bridge' ) ),
-			'updated'     => array( 'success', __( 'Cambios guardados.', 'vfwoo-webkul-pos-bridge' ) ),
-			'off'         => array( 'success', __( 'Cuenta de baja. Ya no puede entrar en la caja.', 'vfwoo-webkul-pos-bridge' ) ),
-			'off_drawer'  => array( 'warning', __( 'Cuenta de baja, pero su caja no se ha podido cerrar y sigue abierta.', 'vfwoo-webkul-pos-bridge' ) ),
-			'on'          => array( 'success', __( 'Cuenta reactivada. Entra con su contraseña de siempre.', 'vfwoo-webkul-pos-bridge' ) ),
-			'drawer_open' => array( 'warning', __( 'Tiene la caja abierta: confirma que quieres cerrarla.', 'vfwoo-webkul-pos-bridge' ) ),
-			'forbidden'   => array( 'error', __( 'No puedes cambiar esa cuenta.', 'vfwoo-webkul-pos-bridge' ) ),
-			'failed'      => array( 'error', __( 'No se ha podido guardar. Inténtalo de nuevo.', 'vfwoo-webkul-pos-bridge' ) ),
-			'name'        => array( 'error', __( 'Falta el nombre.', 'vfwoo-webkul-pos-bridge' ) ),
-			'email'       => array( 'error', __( 'El correo no es válido.', 'vfwoo-webkul-pos-bridge' ) ),
-			'email_used'  => array( 'error', __( 'Ya hay una cuenta con ese correo. Usa otro.', 'vfwoo-webkul-pos-bridge' ) ),
-			'phone'       => array( 'error', __( 'El teléfono no es válido.', 'vfwoo-webkul-pos-bridge' ) ),
-			'password'    => array( 'error', __( 'La contraseña no vale.', 'vfwoo-webkul-pos-bridge' ) . ' ' . self::password_rule() ),
-			'outlet'      => array( 'error', __( 'Elige una tienda activa.', 'vfwoo-webkul-pos-bridge' ) ),
-			'outlet_busy' => array( 'error', __( 'Tiene la caja abierta. Debe cerrarla antes de cambiar de tienda.', 'vfwoo-webkul-pos-bridge' ) ),
+			'here'       => array( '', __( 'Los usuarios de la caja se gestionan aquí.', 'vfwoo-webkul-pos-bridge' ) ),
+			'created'    => array( 'success', __( 'Cajero creado. Ya puede entrar en la caja con su correo y su contraseña.', 'vfwoo-webkul-pos-bridge' ) ),
+			'updated'    => array( 'success', __( 'Cambios guardados.', 'vfwoo-webkul-pos-bridge' ) ),
+			'off'        => array( 'success', __( 'Cuenta de baja. Ya no puede entrar en la caja.', 'vfwoo-webkul-pos-bridge' ) ),
+			'off_drawer' => array( 'warning', __( 'Cuenta de baja, pero su caja no se ha podido cerrar y sigue abierta.', 'vfwoo-webkul-pos-bridge' ) ),
+			'on'         => array( 'success', __( 'Cuenta reactivada. Entra con su contraseña de siempre.', 'vfwoo-webkul-pos-bridge' ) ),
+			'forbidden'  => array( 'danger', __( 'No puedes cambiar esa cuenta.', 'vfwoo-webkul-pos-bridge' ) ),
+			'failed'     => array( 'danger', __( 'No se ha podido guardar. Inténtalo de nuevo.', 'vfwoo-webkul-pos-bridge' ) ),
+		);
+	}
+
+	/**
+	 * Rejections of the form: field and text.
+	 *
+	 * @return array<string,array{0:string,1:string}>
+	 */
+	private static function field_errors(): array {
+		return array(
+			'name'        => array( 'first_name', __( 'Falta el nombre.', 'vfwoo-webkul-pos-bridge' ) ),
+			'email'       => array( 'email', __( 'El correo no es válido.', 'vfwoo-webkul-pos-bridge' ) ),
+			'email_used'  => array( 'email', __( 'Ya hay una cuenta con ese correo. Usa otro.', 'vfwoo-webkul-pos-bridge' ) ),
+			'phone'       => array( 'phone', __( 'El teléfono no es válido.', 'vfwoo-webkul-pos-bridge' ) ),
+			'password'    => array( 'password', __( 'La contraseña no vale.', 'vfwoo-webkul-pos-bridge' ) ),
+			'outlet'      => array( 'outlet', __( 'Elige una tienda activa.', 'vfwoo-webkul-pos-bridge' ) ),
+			'outlet_busy' => array( 'outlet', __( 'Tiene la caja abierta. Debe cerrarla antes de cambiar de tienda.', 'vfwoo-webkul-pos-bridge' ) ),
 		);
 	}
 

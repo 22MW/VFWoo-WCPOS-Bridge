@@ -10,12 +10,18 @@ namespace VFWoo_Webkul_POS_Bridge;
 defined( 'ABSPATH' ) || exit;
 
 final class Offers_Admin {
-	private const FORM = 'vfwoo_offer_form_';
+	private const FORM   = 'vfwoo_offer_form_';
+	private const DELETE = 'vfwoo_webkul_delete_offer';
+	private const SWITCH = 'vfwoo_webkul_switch_offer';
+	private const SEARCH = 'vfwoo_webkul_search_offer_scope';
+	private const FOUND  = 20;
 
 	public function __construct() {
 		add_action( 'vfwoo_webkul_bridge_offers', array( $this, 'render' ) );
 		add_action( 'admin_post_vfwoo_webkul_save_offer', array( $this, 'save' ) );
-		add_action( 'admin_post_vfwoo_webkul_offer_action', array( $this, 'change' ) );
+		add_action( 'admin_post_' . self::DELETE, array( $this, 'delete' ) );
+		add_action( 'wp_ajax_' . self::SWITCH, array( $this, 'switch_active' ) );
+		add_action( 'wp_ajax_' . self::SEARCH, array( $this, 'search' ) );
 	}
 
 	private static function url( array $args = array() ): string {
@@ -71,25 +77,112 @@ final class Offers_Admin {
 		self::leave( 'saved' );
 	}
 
-	/**
-	 * Switches an offer on or off, or deletes it.
-	 */
-	public function change(): void {
+	public function delete(): void {
 		$id = isset( $_POST['offer_id'] ) ? absint( $_POST['offer_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked on the next line.
-		$this->check_request( 'vfwoo_webkul_offer_' . $id );
-		$do    = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$this->check_request( self::DELETE . $id );
 		$items = Offers_Store::current()['items'];
-		$place = array_search( $id, array_map( 'intval', array_column( $items, 'id' ) ), true );
-		if ( false === $place || ! in_array( $do, array( 'on', 'off', 'delete' ), true ) ) {
+		$place = self::place( $items, $id );
+		if ( null === $place ) {
 			self::leave( 'gone' );
 		}
-		if ( 'delete' === $do ) {
-			unset( $items[ $place ] );
-		} else {
-			$items[ $place ]['active'] = 'on' === $do;
-		}
+		unset( $items[ $place ] );
 		Offers_Store::save( $items );
-		self::leave( 'delete' === $do ? 'deleted' : 'saved' );
+		self::leave( 'deleted' );
+	}
+
+	/**
+	 * Switches an offer on or off from the list, without reloading. Answers with its new state, already painted.
+	 */
+	public function switch_active(): void {
+		Admin::check_ajax( self::SWITCH, 'manage_woocommerce' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked above.
+		$id     = isset( $_POST['offer_id'] ) ? absint( $_POST['offer_id'] ) : 0;
+		$active = isset( $_POST['active'] ) && '1' === $_POST['active'];
+		// phpcs:enable
+		$items  = Offers_Store::current()['items'];
+		$place  = self::place( $items, $id );
+		if ( null === $place ) {
+			wp_send_json_error( array( 'message' => self::messages()['gone'][1] ), 404 );
+		}
+		// Every save makes a new version of the offers: not without a change.
+		if ( $active !== (bool) $items[ $place ]['active'] ) {
+			$items[ $place ]['active'] = $active;
+			Offers_Store::save( $items );
+		}
+		wp_send_json_success(
+			array(
+				'message' => $active ? __( 'Oferta encendida. Las cajas abiertas la reciben en unos minutos.', 'vfwoo-webkul-pos-bridge' ) : __( 'Oferta apagada. Las cajas abiertas dejan de aplicarla en unos minutos.', 'vfwoo-webkul-pos-bridge' ),
+				'status'  => \VF_Admin_Kit::capture(
+					static function () use ( $items, $place ): void {
+						self::render_status( $items[ $place ] );
+					}
+				),
+			)
+		);
+	}
+
+	/**
+	 * Products or categories whose name (or SKU) has what is being typed. Only id and name.
+	 */
+	public function search(): void {
+		Admin::check_ajax( self::SEARCH, 'manage_woocommerce' );
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked above.
+		$term       = isset( $_POST['term'] ) && is_string( $_POST['term'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['term'] ) ) ) : '';
+		$categories = isset( $_POST['field'] ) && 'categories' === $_POST['field'];
+		// phpcs:enable
+		$found = array();
+		if ( $categories ) {
+			$ids = get_terms(
+				array(
+					'taxonomy'   => 'product_cat',
+					'hide_empty' => false,
+					'search'     => $term,
+					'number'     => self::FOUND,
+					'fields'     => 'ids',
+				)
+			);
+		} else {
+			$ids = '' === $term ? array() : \WC_Data_Store::load( 'product' )->search_products( $term, '', false, false, self::FOUND );
+		}
+		foreach ( is_array( $ids ) ? array_filter( array_map( 'intval', $ids ) ) : array() as $id ) {
+			$name = $categories ? self::category_name( $id ) : self::product_name( $id );
+			if ( '' !== $name && count( $found ) < self::FOUND ) {
+				$found[] = array(
+					'id'   => $id,
+					'name' => $name,
+				);
+			}
+		}
+		wp_send_json_success( array( 'found' => $found ) );
+	}
+
+	/**
+	 * Position of an offer in the list, or null.
+	 *
+	 * @param array[] $items Offers.
+	 */
+	private static function place( array $items, int $id ): ?int {
+		$place = array_search( $id, array_map( 'intval', array_column( $items, 'id' ) ), true );
+		return false === $place ? null : $place;
+	}
+
+	private static function product_name( int $id ): string {
+		$product = 'product' === get_post_type( $id ) ? wc_get_product( $id ) : null;
+		return $product ? html_entity_decode( wp_strip_all_tags( $product->get_formatted_name() ), ENT_QUOTES, 'UTF-8' ) : '';
+	}
+
+	/**
+	 * Name of a category behind the ones above it: two can be called the same.
+	 */
+	private static function category_name( int $id ): string {
+		$names = array();
+		foreach ( array_merge( array_reverse( get_ancestors( $id, 'product_cat', 'taxonomy' ) ), array( $id ) ) as $step ) {
+			$term    = get_term( $step, 'product_cat' );
+			$names[] = $term instanceof \WP_Term ? html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) : '';
+		}
+		return '' === end( $names ) ? '' : implode( ' › ', array_filter( $names ) );
 	}
 
 	private static function validate( array $offer ): string {
@@ -111,109 +204,173 @@ final class Offers_Admin {
 	}
 
 	/**
-	 * @return array<string,array{0:string,1:string}> Kind of notice and text, by result.
+	 * Results shown above the list: kind of notice and text.
+	 *
+	 * @return array<string,array{0:string,1:string}>
 	 */
 	private static function messages(): array {
 		return array(
 			'saved'   => array( 'success', __( 'Guardado. Las cajas abiertas lo reciben solas en unos minutos.', 'vfwoo-webkul-pos-bridge' ) ),
 			'deleted' => array( 'success', __( 'Oferta borrada. Las ventas ya hechas no cambian.', 'vfwoo-webkul-pos-bridge' ) ),
-			'gone'    => array( 'error', __( 'Esa oferta ya no existe.', 'vfwoo-webkul-pos-bridge' ) ),
-			'name'    => array( 'error', __( 'Escribe el nombre de la oferta.', 'vfwoo-webkul-pos-bridge' ) ),
-			'units'   => array( 'error', __( 'Las unidades que se llevan tienen que ser más que las que se pagan, y como mucho 100.', 'vfwoo-webkul-pos-bridge' ) ),
-			'scope'   => array( 'error', __( 'Elige al menos un producto o una categoría.', 'vfwoo-webkul-pos-bridge' ) ),
-			'dates'   => array( 'error', __( 'Revisa las fechas: la última no puede ser anterior a la primera.', 'vfwoo-webkul-pos-bridge' ) ),
+			'gone'    => array( 'danger', __( 'Esa oferta ya no existe.', 'vfwoo-webkul-pos-bridge' ) ),
 		);
 	}
 
+	/**
+	 * Rejections of the form, by the code of validate().
+	 *
+	 * @return array<string,string>
+	 */
+	private static function field_errors(): array {
+		return array(
+			'name'  => __( 'Escribe el nombre de la oferta.', 'vfwoo-webkul-pos-bridge' ),
+			'units' => __( 'Se tienen que llevar más unidades de las que se pagan, y como mucho 100.', 'vfwoo-webkul-pos-bridge' ),
+			'scope' => __( 'Elige al menos un producto o una categoría.', 'vfwoo-webkul-pos-bridge' ),
+			'dates' => __( 'Revisa las fechas: la última no puede ser anterior a la primera.', 'vfwoo-webkul-pos-bridge' ),
+		);
+	}
+
+	/**
+	 * The "Ofertas" section: the list or the form.
+	 */
 	public function render(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only decides what to show; nothing is saved.
 		$code    = isset( $_GET['vfwoo_offer_result'] ) ? sanitize_key( wp_unslash( $_GET['vfwoo_offer_result'] ) ) : '';
 		$edit_id = isset( $_GET['vfwoo_offer'] ) ? absint( $_GET['vfwoo_offer'] ) : 0;
+		$new     = isset( $_GET['vfwoo_new'] );
 		// phpcs:enable
-		$message = self::messages()[ $code ] ?? null;
-		$items   = Offers_Store::current()['items'];
-		$edit    = null;
-		foreach ( $items as $item ) {
-			$edit = $edit_id && $edit_id === (int) $item['id'] ? $item : $edit;
-		}
-		// Search boxes of WooCommerce.
-		wp_enqueue_script( 'wc-enhanced-select' );
-		wp_enqueue_style( 'woocommerce_admin_styles' );
-		?>
-		<?php if ( $message ) : ?>
-			<div class="notice notice-<?php echo esc_attr( $message[0] ); ?> inline"><p><?php echo esc_html( $message[1] ); ?></p></div>
-		<?php endif; ?>
-		<p><?php esc_html_e( 'Ofertas del tipo «lleva 3 y paga 2». La caja las aplica sola y descuenta las unidades más baratas. Solo valen en la caja, no en la tienda web. No cuentan los productos por peso, los productos libres ni los que tienen el precio cambiado a mano.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-		<?php
-		if ( ! $edit ) {
-			self::render_list( $items );
-		}
-		self::render_form( $edit, $message && 'error' === $message[0] );
-	}
+		$items = Offers_Store::current()['items'];
+		$place = $edit_id ? self::place( $items, $edit_id ) : null;
 
-	private static function render_list( array $items ): void {
-		if ( ! $items ) {
-			echo '<p>' . esc_html__( 'Todavía no hay ofertas.', 'vfwoo-webkul-pos-bridge' ) . '</p>';
+		wp_enqueue_script( 'vfwoo-webkul-offers-admin', VFWOO_WEBKUL_URL . 'assets/js/offers-admin.js', array( \VF_Admin_Kit::HANDLE ), VFWOO_WEBKUL_VERSION, true );
+		if ( null !== $place || $new || isset( self::field_errors()[ $code ] ) ) {
+			self::render_form( null !== $place ? $items[ $place ] : null, $code );
 			return;
 		}
+		$message = self::messages()[ $code ] ?? null;
+		if ( $message ) {
+			\VF_Admin_Kit::note( esc_html( $message[1] ), $message[0] );
+		}
+		self::render_list( $items );
+	}
+
+	/**
+	 * @param array[] $items Offers.
+	 */
+	private static function render_list( array $items ): void {
+		$new = array(
+			'label'   => __( 'Nueva oferta', 'vfwoo-webkul-pos-bridge' ),
+			'variant' => 'primary',
+			'url'     => self::url( array( 'vfwoo_new' => 1 ) ),
+		);
+		\VF_Admin_Kit::hint(
+			__( 'La caja las aplica sola. En la tienda web no valen.', 'vfwoo-webkul-pos-bridge' ),
+			array( 'help' => __( 'Son del tipo «lleva 3 y paga 2» y salen gratis las unidades más baratas. No cuentan los productos por peso, los productos libres ni los que tienen el precio cambiado a mano.', 'vfwoo-webkul-pos-bridge' ) )
+		);
+		if ( ! $items ) {
+			\VF_Admin_Kit::empty_state( __( 'Todavía no hay ofertas', 'vfwoo-webkul-pos-bridge' ), __( 'Crea la primera, por ejemplo un 3x2 en una categoría.', 'vfwoo-webkul-pos-bridge' ), $new );
+			return;
+		}
+		\VF_Admin_Kit::actions_start();
+		\VF_Admin_Kit::button( $new['label'], $new );
+		\VF_Admin_Kit::actions_end();
+
 		usort(
 			$items,
 			static function ( array $a, array $b ): int {
 				return array( $a['priority'], $a['id'] ) <=> array( $b['priority'], $b['id'] );
 			}
 		);
-		?>
-		<table class="widefat striped" style="max-width:960px">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'Oferta', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Vale para', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Fechas', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Estado', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Acciones', 'vfwoo-webkul-pos-bridge' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php foreach ( $items as $item ) : ?>
-					<tr>
-						<td>
-							<strong><?php echo esc_html( $item['name'] ); ?></strong><br />
-							<?php
-							/* translators: 1: units taken, 2: units paid. */
-							echo esc_html( sprintf( __( 'Lleva %1$d, paga %2$d', 'vfwoo-webkul-pos-bridge' ), $item['take'], $item['pay'] ) );
-							?>
-						</td>
-						<td>
-							<?php echo 'mix' === $item['mode'] ? esc_html__( 'Mezclando productos', 'vfwoo-webkul-pos-bridge' ) : esc_html__( 'El mismo producto', 'vfwoo-webkul-pos-bridge' ); ?>
-							<br /><span class="description"><?php echo esc_html( self::scope_text( $item ) ); ?></span>
-							<?php if ( 'mix' === $item['mode'] && self::mixes_taxes( $item ) ) : ?>
-								<br /><span class="description"><strong><?php esc_html_e( 'Atención:', 'vfwoo-webkul-pos-bridge' ); ?></strong> <?php esc_html_e( 'mezcla productos con IVA distinto. El descuento va entero al producto que sale gratis; confírmalo con tu gestoría.', 'vfwoo-webkul-pos-bridge' ); ?></span>
-							<?php endif; ?>
-						</td>
-						<td><?php echo esc_html( self::dates_text( $item ) ); ?></td>
-						<td><?php echo esc_html( self::status_text( $item ) ); ?></td>
-						<td>
-							<a class="button button-small" href="<?php echo esc_url( self::url( array( 'vfwoo_offer' => $item['id'] ) ) ); ?>"><?php esc_html_e( 'Editar', 'vfwoo-webkul-pos-bridge' ); ?></a>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
-								<input type="hidden" name="action" value="vfwoo_webkul_offer_action" />
-								<input type="hidden" name="offer_id" value="<?php echo esc_attr( (string) $item['id'] ); ?>" />
-								<?php wp_nonce_field( 'vfwoo_webkul_offer_' . $item['id'] ); ?>
-								<button type="submit" name="do" value="<?php echo $item['active'] ? 'off' : 'on'; ?>" class="button button-small"><?php echo $item['active'] ? esc_html__( 'Desactivar', 'vfwoo-webkul-pos-bridge' ) : esc_html__( 'Activar', 'vfwoo-webkul-pos-bridge' ); ?></button>
-								<button type="submit" name="do" value="delete" class="button button-small" onclick="return confirm( '<?php echo esc_js( __( '¿Borrar esta oferta?', 'vfwoo-webkul-pos-bridge' ) ); ?>' );"><?php esc_html_e( 'Borrar', 'vfwoo-webkul-pos-bridge' ); ?></button>
-							</form>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
+		$columns = array(
+			'name'    => array(
+				'label' => __( 'Oferta', 'vfwoo-webkul-pos-bridge' ),
+				'grow'  => true,
+			),
+			'scope'   => __( 'Vale para', 'vfwoo-webkul-pos-bridge' ),
+			'dates'   => __( 'Fechas', 'vfwoo-webkul-pos-bridge' ),
+			'status'  => __( 'Estado', 'vfwoo-webkul-pos-bridge' ),
+			'active'  => __( 'Encendida', 'vfwoo-webkul-pos-bridge' ),
+			'actions' => __( 'Acciones', 'vfwoo-webkul-pos-bridge' ),
+		);
+		\VF_Admin_Kit::table_start( $columns );
+		foreach ( $items as $item ) {
+			/* translators: 1: units taken, 2: units paid. */
+			$units = sprintf( __( 'Lleva %1$d, paga %2$d', 'vfwoo-webkul-pos-bridge' ), $item['take'], $item['pay'] );
+			$mode  = 'mix' === $item['mode'] ? __( 'Mezclando productos', 'vfwoo-webkul-pos-bridge' ) : __( 'El mismo producto', 'vfwoo-webkul-pos-bridge' );
+			\VF_Admin_Kit::table_row(
+				$columns,
+				array(
+					'name'    => '<strong>' . esc_html( $item['name'] ) . '</strong><br>' . esc_html( $units ),
+					'scope'   => esc_html( $mode ) . '<br>' . esc_html( self::scope_text( $item ) ),
+					'dates'   => esc_html( self::dates_text( $item ) ),
+					'status'  => static function () use ( $item ): void {
+						self::render_status( $item );
+					},
+					'active'  => static function () use ( $item ): void {
+						self::render_switch( $item );
+					},
+					'actions' => static function () use ( $item ): void {
+						self::render_row_actions( $item );
+					},
+				),
+				'mix' === $item['mode'] && self::mixes_taxes( $item ) ? array( 'wide' => '<strong>' . esc_html__( 'Atención:', 'vfwoo-webkul-pos-bridge' ) . '</strong> ' . esc_html__( 'mezcla productos con IVA distinto. El descuento va entero al producto que sale gratis; confírmalo con tu gestoría.', 'vfwoo-webkul-pos-bridge' ) ) : array()
+			);
+		}
+		\VF_Admin_Kit::table_end();
+	}
+
+	private static function render_status( array $item ): void {
+		list( $label, $variant ) = self::status( $item );
+		\VF_Admin_Kit::badge( $label, $variant );
+	}
+
+	private static function render_switch( array $item ): void {
+		\VF_Admin_Kit::toggle(
+			array(
+				'value'   => '1',
+				'checked' => ! empty( $item['active'] ),
+				'attrs'   => array(
+					'data-offer-switch' => self::SWITCH,
+					'data-offer-id'     => (int) $item['id'],
+					'data-nonce'        => wp_create_nonce( self::SWITCH ),
+					/* translators: %s: name of the offer. */
+					'aria-label'        => sprintf( __( 'Encendida: %s', 'vfwoo-webkul-pos-bridge' ), $item['name'] ),
+				),
+			)
+		);
+	}
+
+	private static function render_row_actions( array $item ): void {
+		\VF_Admin_Kit::button(
+			__( 'Editar', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'small' => true,
+				'url'   => self::url( array( 'vfwoo_offer' => $item['id'] ) ),
+			)
+		);
+		\VF_Admin_Kit::post_button(
+			__( 'Borrar', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'small'          => true,
+				'url'            => admin_url( 'admin-post.php' ),
+				'nonce'          => self::DELETE . $item['id'],
+				'fields'         => array(
+					'action'   => self::DELETE,
+					'offer_id' => $item['id'],
+				),
+				/* translators: %s: name of the offer. */
+				'confirm'        => sprintf( __( '¿Borrar «%s»? No se puede deshacer. Las ventas ya hechas no cambian.', 'vfwoo-webkul-pos-bridge' ), $item['name'] ),
+				'confirm_ok'     => __( 'Borrar', 'vfwoo-webkul-pos-bridge' ),
+				'confirm_danger' => true,
+			)
+		);
 	}
 
 	/**
-	 * @param array|null $edit      Offer to edit, or null for a new one.
-	 * @param bool       $has_error Whether the last attempt was rejected and its data has to come back.
+	 * @param array|null $edit Offer to edit, or null for a new one.
+	 * @param string     $code Result of the last attempt. If it was rejected, what was typed comes back.
 	 */
-	private static function render_form( ?array $edit, bool $has_error ): void {
+	private static function render_form( ?array $edit, string $code ): void {
 		$offer = $edit ? $edit : array(
 			'id'         => 0,
 			'name'       => '',
@@ -227,98 +384,210 @@ final class Offers_Admin {
 			'categories' => array(),
 			'priority'   => 10,
 		);
-		if ( $has_error ) {
+		$error = array_intersect_key( self::field_errors(), array( $code => '' ) );
+		if ( $error ) {
 			$typed = get_transient( self::FORM . get_current_user_id() );
 			$offer = is_array( $typed ) && (int) $typed['id'] === (int) $offer['id'] ? $typed : $offer;
 			delete_transient( self::FORM . get_current_user_id() );
+			\VF_Admin_Kit::note( esc_html__( 'No se ha guardado. Revisa lo que está marcado en rojo.', 'vfwoo-webkul-pos-bridge' ), 'danger' );
 		}
-		$categories = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
-		?>
-		<h3>
-			<?php
-			/* translators: %s: name of the offer. */
-			echo esc_html( $edit ? sprintf( __( 'Editar «%s»', 'vfwoo-webkul-pos-bridge' ), $edit['name'] ) : __( 'Nueva oferta', 'vfwoo-webkul-pos-bridge' ) );
-			?>
-		</h3>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="vfwoo_webkul_save_offer" />
-			<input type="hidden" name="offer_id" value="<?php echo esc_attr( (string) $offer['id'] ); ?>" />
-			<?php wp_nonce_field( 'vfwoo_webkul_save_offer' ); ?>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><label for="vfwoo_offer_name"><?php esc_html_e( 'Nombre', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-					<td>
-						<input type="text" class="regular-text" id="vfwoo_offer_name" name="name" maxlength="60" value="<?php echo esc_attr( $offer['name'] ); ?>" placeholder="<?php esc_attr_e( '3x2 en calcetines', 'vfwoo-webkul-pos-bridge' ); ?>" required />
-						<p class="description"><?php esc_html_e( 'Se ve en la caja y en el ticket.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Oferta', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<td>
-						<label><?php esc_html_e( 'Lleva', 'vfwoo-webkul-pos-bridge' ); ?> <input type="number" class="small-text" name="take" min="2" max="100" value="<?php echo esc_attr( (string) $offer['take'] ); ?>" required /></label>
-						<label><?php esc_html_e( 'y paga', 'vfwoo-webkul-pos-bridge' ); ?> <input type="number" class="small-text" name="pay" min="1" max="99" value="<?php echo esc_attr( (string) $offer['pay'] ); ?>" required /></label>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Vale para', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<td>
-						<p><label><input type="radio" name="mode" value="same" <?php checked( $offer['mode'], 'same' ); ?> /> <?php esc_html_e( 'El mismo producto: todas las unidades tienen que ser iguales (tallas y colores cuentan juntos)', 'vfwoo-webkul-pos-bridge' ); ?></label></p>
-						<p><label><input type="radio" name="mode" value="mix" <?php checked( $offer['mode'], 'mix' ); ?> /> <?php esc_html_e( 'Mezclando productos: se pueden combinar los elegidos abajo; sale gratis el más barato', 'vfwoo-webkul-pos-bridge' ); ?></label></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="vfwoo_offer_categories"><?php esc_html_e( 'Categorías', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-					<td>
-						<select id="vfwoo_offer_categories" name="categories[]" class="wc-enhanced-select" multiple style="width:400px" data-placeholder="<?php esc_attr_e( 'Elige categorías', 'vfwoo-webkul-pos-bridge' ); ?>">
-							<?php foreach ( is_array( $categories ) ? $categories : array() as $category ) : ?>
-								<option value="<?php echo esc_attr( (string) $category->term_id ); ?>" <?php selected( in_array( (int) $category->term_id, $offer['categories'], true ) ); ?>><?php echo esc_html( $category->name ); ?></option>
-							<?php endforeach; ?>
-						</select>
-						<p class="description"><?php esc_html_e( 'Incluye sus subcategorías.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="vfwoo_offer_products"><?php esc_html_e( 'Productos', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-					<td>
-						<select id="vfwoo_offer_products" name="products[]" class="wc-product-search" multiple style="width:400px" data-action="woocommerce_json_search_products" data-placeholder="<?php esc_attr_e( 'Busca un producto', 'vfwoo-webkul-pos-bridge' ); ?>">
-							<?php foreach ( $offer['products'] as $product_id ) : ?>
-								<?php $product = wc_get_product( $product_id ); ?>
-								<?php if ( $product ) : ?>
-									<option value="<?php echo esc_attr( (string) $product_id ); ?>" selected><?php echo esc_html( wp_strip_all_tags( $product->get_formatted_name() ) ); ?></option>
-								<?php endif; ?>
-							<?php endforeach; ?>
-						</select>
-						<p class="description"><?php esc_html_e( 'Productos, categorías o las dos cosas: se suman.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Fechas (opcional)', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<td>
-						<label><?php esc_html_e( 'Desde', 'vfwoo-webkul-pos-bridge' ); ?> <input type="date" name="from" value="<?php echo esc_attr( $offer['from'] ); ?>" /></label>
-						<label><?php esc_html_e( 'hasta', 'vfwoo-webkul-pos-bridge' ); ?> <input type="date" name="to" value="<?php echo esc_attr( $offer['to'] ); ?>" /></label>
-						<p class="description"><?php esc_html_e( 'Los dos días incluidos. Vacío, sin límite.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="vfwoo_offer_priority"><?php esc_html_e( 'Prioridad', 'vfwoo-webkul-pos-bridge' ); ?></label></th>
-					<td>
-						<input type="number" class="small-text" id="vfwoo_offer_priority" name="priority" min="1" max="999" value="<?php echo esc_attr( (string) $offer['priority'] ); ?>" />
-						<p class="description"><?php esc_html_e( 'Solo importa si un producto entra en varias ofertas: va primero el número más bajo. Una unidad nunca cuenta en dos ofertas.', 'vfwoo-webkul-pos-bridge' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Estado', 'vfwoo-webkul-pos-bridge' ); ?></th>
-					<td><label><input type="checkbox" name="active" value="1" <?php checked( $offer['active'] ); ?> /> <?php esc_html_e( 'Activa', 'vfwoo-webkul-pos-bridge' ); ?></label></td>
-				</tr>
-			</table>
-			<p class="submit">
-				<button type="submit" class="button button-primary"><?php echo $edit ? esc_html__( 'Guardar cambios', 'vfwoo-webkul-pos-bridge' ) : esc_html__( 'Crear oferta', 'vfwoo-webkul-pos-bridge' ); ?></button>
-				<?php if ( $edit ) : ?>
-					<a class="button" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Cancelar', 'vfwoo-webkul-pos-bridge' ); ?></a>
-				<?php endif; ?>
-			</p>
-		</form>
-		<?php
+		$field = static function ( string $key, string $label, array $args, string $help = '' ) use ( $offer ): void {
+			$required = isset( $args['attrs']['required'] );
+			\VF_Admin_Kit::row_start(
+				'vfwoo_offer_' . $key,
+				$label,
+				array(
+					'required' => $required,
+					'help'     => $help,
+				)
+			);
+			\VF_Admin_Kit::input(
+				$args + array(
+					'id'    => 'vfwoo_offer_' . $key,
+					'name'  => $key,
+					'value' => (string) $offer[ $key ],
+				)
+			);
+			\VF_Admin_Kit::row_end();
+		};
+
+		\VF_Admin_Kit::form_start(
+			array(
+				'action'  => admin_url( 'admin-post.php' ),
+				'savebar' => false,
+			)
+		);
+		\VF_Admin_Kit::hidden( 'action', 'vfwoo_webkul_save_offer' );
+		\VF_Admin_Kit::hidden( 'offer_id', (string) $offer['id'] );
+		wp_nonce_field( 'vfwoo_webkul_save_offer' );
+
+		/* translators: %s: name of the offer. */
+		\VF_Admin_Kit::card_start( $edit ? sprintf( __( 'Editar «%s»', 'vfwoo-webkul-pos-bridge' ), $edit['name'] ) : __( 'Nueva oferta', 'vfwoo-webkul-pos-bridge' ) );
+		$field(
+			'name',
+			__( 'Nombre', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'placeholder' => __( '3x2 en calcetines', 'vfwoo-webkul-pos-bridge' ),
+				'hint'        => __( 'Se ve en la caja y en el ticket.', 'vfwoo-webkul-pos-bridge' ),
+				'error'       => $error['name'] ?? '',
+				'full'        => true,
+				'attrs'       => array(
+					'maxlength' => 60,
+					'required'  => 'required',
+				),
+			)
+		);
+		$field(
+			'take',
+			__( 'Se lleva', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'type'  => 'number',
+				'unit'  => __( 'unidades', 'vfwoo-webkul-pos-bridge' ),
+				'error' => $error['units'] ?? '',
+				'attrs' => array(
+					'min'      => 2,
+					'max'      => 100,
+					'required' => 'required',
+				),
+			)
+		);
+		$field(
+			'pay',
+			__( 'Y paga', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'type'  => 'number',
+				'unit'  => __( 'unidades', 'vfwoo-webkul-pos-bridge' ),
+				'attrs' => array(
+					'min'      => 1,
+					'max'      => 99,
+					'required' => 'required',
+				),
+			)
+		);
+		\VF_Admin_Kit::row_start( 'vfwoo_offer_active', __( 'Encendida', 'vfwoo-webkul-pos-bridge' ) );
+		\VF_Admin_Kit::toggle(
+			array(
+				'id'      => 'vfwoo_offer_active',
+				'name'    => 'active',
+				'value'   => '1',
+				'checked' => ! empty( $offer['active'] ),
+				'hint'    => __( 'Apagada, la caja no la aplica.', 'vfwoo-webkul-pos-bridge' ),
+			)
+		);
+		\VF_Admin_Kit::row_end();
+		\VF_Admin_Kit::card_end();
+
+		\VF_Admin_Kit::card_start( __( 'Vale para', 'vfwoo-webkul-pos-bridge' ), __( 'Productos, categorías o las dos cosas: se suman.', 'vfwoo-webkul-pos-bridge' ) );
+		\VF_Admin_Kit::cols_start();
+		$categories = array();
+		foreach ( $offer['categories'] as $id ) {
+			$categories[ $id ] = self::category_name( (int) $id );
+		}
+		$products = array();
+		foreach ( $offer['products'] as $id ) {
+			$products[ $id ] = self::product_name( (int) $id );
+		}
+		self::render_picker( 'categories', __( 'Categorías', 'vfwoo-webkul-pos-bridge' ), __( 'Busca una categoría', 'vfwoo-webkul-pos-bridge' ), $categories, __( 'Incluye sus subcategorías.', 'vfwoo-webkul-pos-bridge' ) );
+		self::render_picker( 'products', __( 'Productos', 'vfwoo-webkul-pos-bridge' ), __( 'Busca un producto', 'vfwoo-webkul-pos-bridge' ), $products, __( 'Por nombre o SKU. Las tallas y colores van incluidos.', 'vfwoo-webkul-pos-bridge' ) );
+		\VF_Admin_Kit::cols_end();
+		if ( isset( $error['scope'] ) ) {
+			\VF_Admin_Kit::hint( $error['scope'], array( 'error' => true ) );
+		}
+		\VF_Admin_Kit::options(
+			array(
+				'name'    => 'mode',
+				'value'   => $offer['mode'],
+				'options' => array(
+					'same' => array(
+						'label' => __( 'El mismo producto', 'vfwoo-webkul-pos-bridge' ),
+						'text'  => __( 'todas las unidades iguales; tallas y colores cuentan juntos.', 'vfwoo-webkul-pos-bridge' ),
+					),
+					'mix'  => array(
+						'label' => __( 'Mezclando productos', 'vfwoo-webkul-pos-bridge' ),
+						'text'  => __( 'se combinan los elegidos arriba y sale gratis el más barato.', 'vfwoo-webkul-pos-bridge' ),
+					),
+				),
+			)
+		);
+		\VF_Admin_Kit::card_end();
+
+		\VF_Admin_Kit::card_start( __( 'Fechas', 'vfwoo-webkul-pos-bridge' ), __( 'Opcional. Vacías, vale siempre.', 'vfwoo-webkul-pos-bridge' ) );
+		$field( 'from', __( 'Primer día', 'vfwoo-webkul-pos-bridge' ), array( 'type' => 'date' ) );
+		$field(
+			'to',
+			__( 'Último día', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'type'  => 'date',
+				'hint'  => __( 'También cuenta.', 'vfwoo-webkul-pos-bridge' ),
+				'error' => $error['dates'] ?? '',
+			)
+		);
+		\VF_Admin_Kit::card_end();
+
+		\VF_Admin_Kit::fold_start( __( 'Más opciones', 'vfwoo-webkul-pos-bridge' ) );
+		$field(
+			'priority',
+			__( 'Prioridad', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'type'  => 'number',
+				'hint'  => __( 'Si un producto entra en varias ofertas, va primero el número más bajo.', 'vfwoo-webkul-pos-bridge' ),
+				'attrs' => array(
+					'min' => 1,
+					'max' => 999,
+				),
+			),
+			__( 'Lo normal es 10. Una unidad nunca cuenta en dos ofertas.', 'vfwoo-webkul-pos-bridge' )
+		);
+		\VF_Admin_Kit::fold_end();
+
+		\VF_Admin_Kit::actions_start();
+		\VF_Admin_Kit::button(
+			$edit ? __( 'Guardar cambios', 'vfwoo-webkul-pos-bridge' ) : __( 'Crear oferta', 'vfwoo-webkul-pos-bridge' ),
+			array(
+				'variant' => 'primary',
+				'type'    => 'submit',
+			)
+		);
+		\VF_Admin_Kit::button( __( 'Cancelar', 'vfwoo-webkul-pos-bridge' ), array( 'url' => self::url() ) );
+		\VF_Admin_Kit::actions_end();
+		\VF_Admin_Kit::ajax_form_end();
+	}
+
+	/**
+	 * Search box with its chosen ones. What is sent are the hidden fields, one for each; assets/js/offers-admin.js keeps
+	 * them and the chips together.
+	 *
+	 * @param string            $field  Name of the field: `categories` or `products`.
+	 * @param array<int,string> $chosen Name by id. One without name no longer exists.
+	 */
+	private static function render_picker( string $field, string $label, string $placeholder, array $chosen, string $hint ): void {
+		$chosen = array_filter( $chosen, 'strlen' );
+		$picker = array(
+			'label'       => $label,
+			'placeholder' => $placeholder,
+			'field'       => $field,
+			'remove'      => __( 'Quitar', 'vfwoo-webkul-pos-bridge' ),
+		);
+		\VF_Admin_Kit::group_start();
+		foreach ( array_keys( $chosen ) as $id ) {
+			\VF_Admin_Kit::hidden( $field . '[]', (string) $id );
+		}
+		\VF_Admin_Kit::picker(
+			$picker + array(
+				'chips' => $chosen,
+				'attrs' => array(
+					'data-action' => self::SEARCH,
+					'data-nonce'  => wp_create_nonce( self::SEARCH ),
+					'data-none'   => __( 'No hay resultados', 'vfwoo-webkul-pos-bridge' ),
+				),
+			)
+		);
+		\VF_Admin_Kit::hint( $hint );
+		// An empty chip, to copy when one is chosen.
+		\VF_Admin_Kit::template_start( array( 'data-offer-chip' => $field ) );
+		\VF_Admin_Kit::picker( $picker + array( 'chips' => array( 0 => '' ) ) );
+		\VF_Admin_Kit::template_end();
+		\VF_Admin_Kit::group_end();
 	}
 
 	private static function scope_text( array $item ): string {
@@ -352,15 +621,18 @@ final class Offers_Admin {
 		return '' === $item['from'] ? sprintf( __( 'Hasta el %s', 'vfwoo-webkul-pos-bridge' ), $day( $item['to'] ) ) : $day( $item['from'] ) . ' – ' . $day( $item['to'] );
 	}
 
-	private static function status_text( array $item ): string {
+	/**
+	 * @return array{0:string,1:string} Text and colour of the state.
+	 */
+	private static function status( array $item ): array {
 		$today = wp_date( 'Y-m-d' );
 		if ( empty( $item['active'] ) ) {
-			return __( 'Desactivada', 'vfwoo-webkul-pos-bridge' );
+			return array( __( 'Apagada', 'vfwoo-webkul-pos-bridge' ), 'soft' );
 		}
 		if ( '' !== $item['to'] && $item['to'] < $today ) {
-			return __( 'Terminada', 'vfwoo-webkul-pos-bridge' );
+			return array( __( 'Terminada', 'vfwoo-webkul-pos-bridge' ), 'warning' );
 		}
-		return '' !== $item['from'] && $item['from'] > $today ? __( 'Programada', 'vfwoo-webkul-pos-bridge' ) : __( 'Activa', 'vfwoo-webkul-pos-bridge' );
+		return '' !== $item['from'] && $item['from'] > $today ? array( __( 'Programada', 'vfwoo-webkul-pos-bridge' ), '' ) : array( __( 'Activa', 'vfwoo-webkul-pos-bridge' ), 'success' );
 	}
 
 	/**

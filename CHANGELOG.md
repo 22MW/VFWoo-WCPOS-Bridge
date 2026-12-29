@@ -4,7 +4,7 @@ Este proyecto sigue el formato de Keep a Changelog y utiliza versionado semánti
 
 ## [Sin publicar]
 
-Desarrollo desde la 2.1.0 (versión dev 2.1.0.9).
+Desarrollo desde la 2.1.0 (versión dev 2.1.0.10).
 
 ### Añadido
 
@@ -30,6 +30,8 @@ Desarrollo desde la 2.1.0 (versión dev 2.1.0.9).
 - **Funciones y Ajustes, solo para administradores,** al verlos y al guardarlos. El gestor sigue con Cajeros, Ofertas y Estado.
 - **Ajustes en un solo formulario** que se guarda sin recargar la página: ticket y correo, catálogo y, plegados, pantalla de acceso, demostración y avanzado. Textos más cortos, con el detalle en la ayuda «?».
 - **Funciones con interruptores**, también sin recargar la página.
+- **Cajeros** separa la lista, el alta y la edición, y la baja. En el alta se ven nombre, correo y contraseña; lo demás es opcional y va plegado. Cada error sale junto a su campo y no se pierde lo escrito, salvo la contraseña. Las reglas no cambian.
+- **Ofertas** separa la lista del formulario. Se encienden y se apagan con un interruptor, sin recargar; borrar pide confirmación, y la prioridad está en «Más opciones». Productos y categorías se buscan y se eligen en el propio formulario, y cada categoría sale con la que tiene encima. Las ofertas guardadas no cambian.
 - **Estado** en una sola tabla, con el aviso del tipo de cierre de caja y el botón «Recargar catálogo en las cajas», que ya no recarga la página.
 - **Refuerzo de permisos por perfil** en el servidor y en la caja. El cajero ve los pedidos de su tienda y sus propios cajones y cierres; ya no tiene los informes de la tienda, «Marcas» (la pantalla de ventas; la categoría de la pantalla de inicio sigue), los ajustes de la tienda, borrar clientes ni el escritorio de WordPress. Desde la caja solo se editan o borran cuentas que sean únicamente de cliente. En la pantalla de usuarios de Webkul solo un administrador crea o cambia cuentas; el gestor pasa a la sección «Cajeros» del bridge.
 - **Una cuenta que solo es de cajero y está desactivada en Webkul ya no puede entrar** ni usar la caja.

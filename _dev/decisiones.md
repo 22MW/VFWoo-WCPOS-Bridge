@@ -295,4 +295,7 @@ Opción `vfwoo_webkul_filter_taxonomies`. Lista de taxonomías registradas para 
 - **Menú:** en Punto de venta (Webkul lo crea con prioridad 99; el bridge, con 100). Si ese menú no existe, en WooCommerce. La pestaña de los ajustes de Webkul solo redirige: pintar ahí el kit vestiría también sus pantallas.
 - **Ganchos para los módulos:** `vfwoo_webkul_bridge_offers` (la sección Ofertas) y `vfwoo_webkul_bridge_status` (avisos en Estado). Sustituyen a `vfwoo_webkul_bridge_page`.
 - **Tras actualizar Webkul:** repasar el menú `pos-system`, `wkwcpos_modify_settings_tabs` y la página `wc-pos-settings`.
-- **Estado:** armazón y Estado (dev 2.1.0.8), Ajustes y Funciones (dev 2.1.0.9), probados en staging con administrador y gestor; sin publicar. Falta pasar al kit el contenido de Cajeros y Ofertas, que hoy conserva su aspecto y su guardado de antes.
+- **Cajeros y Ofertas:** la lista y el formulario van en vistas separadas (`vfwoo_new`, `vfwoo_edit`, `vfwoo_offer`). Guardar, dar de baja y borrar, con envío normal: son cuentas y ya estaba probado. Encender una oferta y buscar, sin recargar.
+- **Contraseña de un cajero:** no usa `password()` del kit, que fija `autocomplete="off"`; hace falta `new-password` para que el navegador no ponga la de quien edita.
+- **Buscador de Ofertas** (`assets/js/offers-admin.js`): el kit pinta `picker()` y el script mueve etiquetas y campos ocultos a la vez. Lo que se envía son los campos ocultos (`products[]`, `categories[]`); sin JavaScript, lo ya elegido se conserva.
+- **Estado:** las cinco secciones con el kit (dev 2.1.0.8 a 2.1.0.10), probadas en staging con administrador y gestor; sin publicar. Falta repasar el aspecto de día, de noche y a 390 px.

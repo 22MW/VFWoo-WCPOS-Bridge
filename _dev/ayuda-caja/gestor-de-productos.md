@@ -9,7 +9,7 @@ categoria: Lo que añade DEFACWOO
 
 En el menú de la caja, junto a **Marcas**, aparece **Productos**: un gestor **ligero** para lo que se necesita en el día a día. Para todo lo demás (categorías, marcas, fotos, descripciones…) sigue estando WordPress, a un clic.
 
-Solo lo ven los **cajeros que además tienen el modo de gestor de tienda**.
+Solo lo ven los **gestores y administradores**.
 
 ## Qué ves
 
