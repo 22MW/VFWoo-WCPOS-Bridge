@@ -27,6 +27,7 @@
 - Visto y sin tocar: el ticket sin conexión de Webkul, con o sin propina, sale con el total «[object Object]», el IVA a 0 y el cambio a 0.
 - Visto y sin tocar: la ventana de cerrar de Webkul propone el efectivo con lo que tiene guardado ese navegador, y puede proponer de menos (D-040).
 - Visto y sin tocar: en Productos, guardar un producto sin haber tocado la cantidad manda la cantidad que se leyó al abrirlo y puede pisar ventas hechas mientras tanto.
+- **Comprobación final de la 2.1.0.7 (2026-12-29), en staging:** jornada completa (cobrar, pago compartido, clientes, ticket, PDF, anular, devolver y cerrar) y permisos, con cajero y con gestor: bien. Sin probar: VFWoo Invoices 1.3.0, WooCommerce 11.2.2, impresora térmica, Safari y tablet.
 - Falta: páginas de `ayuda-caja/` por separar en cajero y gestor.
 
 ## Hecho (2026-11-23)
@@ -39,7 +40,7 @@
 
 - **Publicada `pos-v2.1.0` (2026-11-23):** commit `737cae1`; ZIP en `https://github.com/22MW/VFWoo-WCPOS-Bridge/releases/download/pos-v2.1.0/vfwoo-webkul-pos-bridge.zip` (49 archivos, contenido verificado, 112 KB). Rama `pos-release` en `ffb26c5`.
 - Anterior: `pos-v2.0.0` (2026-11-17, commit `47ac75e`) y `pos-v0.1.1` a `pos-v0.1.4`.
-- **`pos.vfwoo.online` sigue con la dev 0.1.3.5**: no se ha actualizado a la 0.1.4, la 2.0.0 ni la 2.1.0 (hace falta `validar-deploy` y OK). Si se actualiza, copiar también la traducción.
+- **`pos.vfwoo.online` está en la 2.1.0**, con Webkul 7.4.1 y la traducción copiada (visto el 2026-12-28). Actualizarlo pide `validar-deploy` y OK.
 - Falta probar la actualización en un sitio de staging instalado desde el ZIP (la copia de desarrollo no se actualiza por diseño). Token de GitHub en `_dev/.env` (sin versionar).
 
 ## Pendiente
@@ -57,4 +58,4 @@
 
 ## Siguiente paso
 
-Decidir si se actualiza `pos.vfwoo.online` a la 2.1.0 (con `validar-deploy` y copiando la traducción) y seguir con las pruebas pendientes.
+Revisión del usuario en staging, preparar la versión estable con todo lo de la 2.1.0.2 a la 2.1.0.7 y, con su OK, actualizar `pos.vfwoo.online`. Antes, probar con las versiones de VFWoo Invoices y WooCommerce que tenga ese sitio.
